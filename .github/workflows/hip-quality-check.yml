@@ -43,21 +43,34 @@ env:
   LLAMA_ARG_LOG_TIMESTAMPS: 1
 
 jobs:
-  ubuntu-22-hip-quality-check:
-    name: ubuntu-22-hip-quality-check
-    strategy:
-      matrix:
-        rocm_version: ['7.2.4']
-    runs-on: ubuntu-22.04
-    container: rocm/dev-ubuntu-22.04:${{ matrix.rocm_version }}
+  hip-quality-check:
+    name: hip-quality-check
+    runs-on: [self-hosted, Linux, devlab-dispatch]
     env:
-      HIP_BASELINE_CACHE_PREFIX: hf://buckets/ggml-org/cache/llama.cpp/hip-quality-check-yaml-device-rocm-${{ matrix.rocm_version }}-gfx908
+      ROCM_VERSION: "10.0.0"
+      HIP_BASELINE_CACHE_PREFIX: hf://buckets/ggml-org/cache/llama.cpp/hip-quality-check-yaml-device-rocm-10.0.0-gfx908
     steps:
-      - name: Dependencies
-        id: depends
+      # same TheRock wheels as the gpu-rocm CI job, so the runner does not need a ROCm install
+      - name: Setup TheRock with Wheels
+        id: rock
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential git cmake llvm rocblas-dev hipblas-dev libssl-dev python3 python3-venv python3-pip python3-yaml jq
+          python3 -m venv "$RUNNER_TEMP/rocm"
+          "$RUNNER_TEMP/rocm/bin/python" -m pip install --index-url https://stable.repo.amd.com/rocm/whl-next/ "rocm[libraries,devel,device-gfx908]==${ROCM_VERSION}"
+          "$RUNNER_TEMP/rocm/bin/python" -m pip install pyyaml
+          ROCM_PATH=$("$RUNNER_TEMP/rocm/bin/rocm-sdk" path --root)
+          {
+            echo "ROCM_PATH=$ROCM_PATH"
+            echo "HIP_PATH=$ROCM_PATH"
+            echo "CMAKE_PREFIX_PATH=$("$RUNNER_TEMP/rocm/bin/rocm-sdk" path --cmake)"
+            echo "LD_LIBRARY_PATH=$ROCM_PATH/lib:${LD_LIBRARY_PATH:-}"
+            echo "GGML_PYTHON=$RUNNER_TEMP/rocm/bin/python"
+          } >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/rocm/bin/rocm-sdk" path --bin >> "$GITHUB_PATH"
+          # note: the wheel toolchain provides llvm-nm for reading the amdgcn code sizes
+          command -v llvm-nm >/dev/null 2>&1 || {
+            llvm_nm=$(find "$ROCM_PATH" -name 'llvm-nm*' -type f -print -quit 2>/dev/null)
+            if [ -n "$llvm_nm" ]; then echo "$(dirname "$llvm_nm")" >> "$GITHUB_PATH"; fi
+          }
 
       - name: Clone
         id: checkout
@@ -78,7 +91,8 @@ jobs:
           printf 'Baseline commit: %s\nPR merge commit: %s\n' "$baseline_sha" "$pr_sha"
 
       - name: Test HIP kernel metrics scripts
-        run: python3 -m unittest discover -s scripts/hip -p 'test_gcn_cdna_metrics.py'
+        run: |
+          "$GGML_PYTHON" -m unittest discover -s scripts/hip -p 'test_gcn_cdna_metrics.py'
 
       - name: ccache
         uses: ggml-org/ccache-action@v1.2.28
@@ -86,12 +100,19 @@ jobs:
           restore: false
           save: false
 
+      # ROCm is installed again on each run, so hash the compiler content, not its mtime
+      - name: Tune ccache for reinstalled ROCm toolchain
+        run: |
+          ccache --set-config=compiler_check=content
+          ccache --set-config=sloppiness=time_macros,include_file_mtime,include_file_ctime
+          ccache --set-config=depend_mode=true
+
       - name: ccache-buckets-restore
         uses: ./.github/actions/ccache-buckets
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN_CI }}
         with:
-          key: hip-quality-check-ubuntu-22.04
+          key: hip-quality-check-devlab
           folder: llama.cpp
           hf_bucket: ggml-org/cache
 
@@ -110,8 +131,8 @@ jobs:
           for metric in NumVGPR Occupancy VGPRSpill SGPRSpill ScratchSize; do
             grep -q "Name: *$metric$" probe.opt.yaml || { echo "Missing $metric in GPU optimization records"; exit 1; }
           done
-          python3 ../scripts/hip/gcn-cdna-metrics.py vgpr probe.opt.yaml
-          find . -type f -name '*-hip-amdgcn-*.out' -exec /usr/bin/llvm-nm --defined-only --format=posix --print-size --radix=d {} + | awk '$1 ~ /^_Z[0-9]+metrics_probe/ && NF == 4 && $2 ~ /^[TtWw]$/ && $4 ~ /^[0-9]+$/ && $4 > 0 { print; found = 1 } END { if (!found) { print "Missing metrics_probe code size" > "/dev/stderr"; exit 1 } }'
+          "$GGML_PYTHON" ../scripts/hip/gcn-cdna-metrics.py vgpr probe.opt.yaml
+          find . -type f -name '*-hip-amdgcn-*.out' -exec llvm-nm --defined-only --format=posix --print-size --radix=d {} + | awk '$1 ~ /^_Z[0-9]+metrics_probe/ && NF == 4 && $2 ~ /^[TtWw]$/ && $4 ~ /^[0-9]+$/ && $4 > 0 { print; found = 1 } END { if (!found) { print "Missing metrics_probe code size" > "/dev/stderr"; exit 1 } }'
 
       - name: Build with Werror
         id: cmake_build
@@ -153,7 +174,8 @@ jobs:
       # The PR comparison evaluates every rule and reports all failures at the end.
       - name: Check VGPR limit on master
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
-        run: python3 scripts/hip/gcn-cdna-metrics.py vgpr build/ggml/src/ggml-hip
+        run: |
+          "$GGML_PYTHON" scripts/hip/gcn-cdna-metrics.py vgpr build/ggml/src/ggml-hip
 
       # On master pushes, cache the device optimization records as the baseline for PR checks.
       - name: Save master metrics baseline
@@ -163,7 +185,7 @@ jobs:
           mkdir -p hip-baseline-metrics
           find build/ggml/src/ggml-hip -type f -name '*.opt.yaml' -exec cp --parents {} hip-baseline-metrics/ \;
           set -o pipefail
-          find build/ggml/src/ggml-hip -type f -name '*-hip-amdgcn-*.out' -exec /usr/bin/llvm-nm --defined-only --format=posix --print-size --radix=d {} + | awk 'NF == 4 && $2 ~ /^[TtWw]$/ && $4 > 0 { print $1 "\t" $4 }' > hip-baseline-metrics/code-sizes.tsv
+          find build/ggml/src/ggml-hip -type f -name '*-hip-amdgcn-*.out' -exec llvm-nm --defined-only --format=posix --print-size --radix=d {} + | awk 'NF == 4 && $2 ~ /^[TtWw]$/ && $4 > 0 { print $1 "\t" $4 }' > hip-baseline-metrics/code-sizes.tsv
           test -s hip-baseline-metrics/code-sizes.tsv
 
       - name: Cache master metrics baseline
@@ -186,12 +208,21 @@ jobs:
             exit 0
           fi
 
-          if ! cache_files=$(.venv-hf/bin/hf buckets list "hf://buckets/ggml-org/cache/llama.cpp/hip-quality-check-yaml-device-rocm-" --json | jq -r '
-            .[]
-            | select(.type == "file")
-            | select(.path | endswith(".tar.gz"))
-            | select(try ((.uploaded_at | .[:19]+"Z" | fromdateiso8601) < (now - 30 * 24 * 60 * 60)) catch false)
-            | .path
+          if ! cache_files=$(.venv-hf/bin/hf buckets list "hf://buckets/ggml-org/cache/llama.cpp/hip-quality-check-yaml-device-rocm-" --json | .venv-hf/bin/python -c '
+          import json
+          import sys
+          from datetime import datetime, timezone
+
+          now = datetime.now(timezone.utc).timestamp()
+          for entry in json.load(sys.stdin):
+              if entry.get("type") != "file" or not entry["path"].endswith(".tar.gz"):
+                  continue
+              try:
+                  uploaded = datetime.fromisoformat(entry["uploaded_at"][:19] + "+00:00").timestamp()
+              except (KeyError, ValueError):
+                  continue
+              if uploaded < now - 30 * 24 * 60 * 60:
+                  print(entry["path"])
           '); then
             echo "Failed to list HIP metrics baselines"
             exit 0
@@ -251,7 +282,7 @@ jobs:
           find ggml/src/ggml-hip -type f -name '*.opt.yaml' -exec cp --parents {} ../../hip-baseline-metrics/ \;
           cd ..
           set -o pipefail
-          find build/ggml/src/ggml-hip -type f -name '*-hip-amdgcn-*.out' -exec /usr/bin/llvm-nm --defined-only --format=posix --print-size --radix=d {} + | awk 'NF == 4 && $2 ~ /^[TtWw]$/ && $4 > 0 { print $1 "\t" $4 }' > ../hip-baseline-metrics/code-sizes.tsv
+          find build/ggml/src/ggml-hip -type f -name '*-hip-amdgcn-*.out' -exec llvm-nm --defined-only --format=posix --print-size --radix=d {} + | awk 'NF == 4 && $2 ~ /^[TtWw]$/ && $4 > 0 { print $1 "\t" $4 }' > ../hip-baseline-metrics/code-sizes.tsv
           test -s ../hip-baseline-metrics/code-sizes.tsv
 
       - name: Check kernel resource rules vs master
@@ -263,14 +294,14 @@ jobs:
         run: |
           # The PR optimization records come from the VGPR spill check build above, so
           # this step adds no extra build when the baseline cache hits.
-          python3 scripts/hip/gcn-cdna-metrics.py compare hip-baseline-metrics build/ggml/src/ggml-hip \
+          "$GGML_PYTHON" scripts/hip/gcn-cdna-metrics.py compare hip-baseline-metrics build/ggml/src/ggml-hip \
             --baseline-sizes hip-baseline-metrics/code-sizes.tsv \
             --dump hip-kernel-metrics-deltas.tsv || check_failed=true
           if [ ! -s hip-kernel-metrics-deltas.tsv ]; then
             echo "Kernel metrics comparison failed before producing a TSV report"
             exit 1
           fi
-          python3 scripts/hip/gcn-cdna-metrics.py report hip-kernel-metrics-deltas.tsv \
+          "$GGML_PYTHON" scripts/hip/gcn-cdna-metrics.py report hip-kernel-metrics-deltas.tsv \
             -o hip-kernel-metrics-report.md
           sed -i "3i\\- Baseline commit: $BASELINE_SHA\\n- PR merge commit: $PR_SHA" hip-kernel-metrics-report.md
           if [ -n "$check_failed" ]; then
@@ -314,7 +345,7 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN_CACHE_OUTPUT }}
         with:
-          key: hip-quality-check-ubuntu-22.04
+          key: hip-quality-check-devlab
           folder: llama.cpp
           evict-old-files: 1d
           hf_bucket: ggml-org/cache
