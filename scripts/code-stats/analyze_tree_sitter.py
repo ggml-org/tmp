@@ -6,6 +6,7 @@ import json
 import re
 import subprocess
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 from analyze_calls import (
@@ -176,7 +177,9 @@ def extract(job, preprocessed):
             name = call_name(node)
             location, _ = source_map.location(node.start_point.row, directory)
             if name and in_analysis_scope(root, location, scope_dirs, scope_files, build_root):
-                raw_calls.append((child_current, call_candidates(name, child_scope)))
+                raw_calls.append(
+                    (child_current, call_candidates(name, child_scope), "::" not in name)
+                )
         stack.extend(
             (child, child_scope, child_current)
             for child in reversed(node.children)
@@ -187,6 +190,32 @@ def extract(job, preprocessed):
 def parse_translation_unit(job):
     print(f"code-stats: tree-sitter parsing {job[1]}", flush=True)
     return extract(job, preprocess(job))
+
+
+def resolve_calls(functions, raw_calls):
+    functions_by_last = defaultdict(list)
+    for name in functions:
+        functions_by_last[name.split("::")[-1]].append(name)
+    calls = set()
+    for caller, candidates, unqualified in raw_calls:
+        if caller not in functions:
+            continue
+        resolved = None
+        for candidate in candidates:
+            if candidate in functions:
+                resolved = candidate
+                break
+        if resolved is None and unqualified:
+            for candidate in candidates:
+                if "::" in candidate:
+                    continue
+                matches = functions_by_last.get(candidate, [])
+                if len(matches) == 1:
+                    resolved = matches[0]
+                    break
+        if resolved is not None:
+            calls.add((caller, resolved))
+    return calls
 
 
 def create_call_snapshot(
@@ -224,20 +253,7 @@ def create_call_snapshot(
     for local_functions, local_calls in results:
         functions.update(local_functions)
         raw_calls.extend(local_calls)
-    calls = set()
-    for caller, candidates in raw_calls:
-        if caller not in functions:
-            continue
-        for candidate in candidates:
-            if candidate in functions:
-                calls.add((caller, candidate))
-                break
-    print(
-        f"code-stats: tree-sitter functions={len(functions)} raw_calls={len(raw_calls)} resolved_edges={len(calls)}",
-        flush=True,
-    )
-    print(f"code-stats: tree-sitter function sample={list(functions)[:30]}", flush=True)
-    print(f"code-stats: tree-sitter call sample={raw_calls[:30]}", flush=True)
+    calls = resolve_calls(functions, raw_calls)
     return {
         "version": 1,
         "kind": "calls",

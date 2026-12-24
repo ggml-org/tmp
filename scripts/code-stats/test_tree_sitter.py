@@ -22,7 +22,7 @@ class TreeSitterTest(unittest.TestCase):
             )
             functions, calls = analyze_tree_sitter.extract(job, preprocessed)
             self.assertEqual(set(functions), {"a", "b"})
-            self.assertEqual(calls, [("b", ["a"])])
+            self.assertEqual(calls, [("b", ["a"], True)])
 
     def test_source_map_tracks_line_markers(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -37,6 +37,24 @@ class TreeSitterTest(unittest.TestCase):
             path, line = source_map.location(3, root)
             self.assertEqual(path, root / "include/a.h")
             self.assertEqual(line, 42)
+
+    def test_resolution_uses_only_unambiguous_fallbacks(self):
+        functions = {
+            "caller": "caller",
+            "ns::a": "ns::a",
+            "other::a": "other::a",
+            "b": "b",
+        }
+        raw_calls = [
+            ("caller", ["a"], True),
+            ("caller", ["b"], True),
+            ("caller", ["ns::a"], False),
+        ]
+        calls = analyze_tree_sitter.resolve_calls(functions, raw_calls)
+        self.assertIn(("caller", "b"), calls)
+        self.assertIn(("caller", "ns::a"), calls)
+        self.assertNotIn(("caller", "other::a"), calls)
+        self.assertEqual(len(calls), 2)
 
     @unittest.skipUnless(shutil.which("clang++"), "clang++ is required")
     def test_preprocesses_compile_commands(self):
