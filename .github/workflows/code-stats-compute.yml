@@ -57,12 +57,17 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
         with:
           script: |
+            const { data: workflow } = await github.rest.actions.getWorkflow({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'code-stats-compile.yml',
+            });
             const deadline = Date.now() + 15 * 60 * 1000;
             while (Date.now() < deadline) {
-              const { data } = await github.rest.actions.listWorkflowRunsForRepo({
+              const { data } = await github.rest.actions.listWorkflowRuns({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                workflow_id: 'code-stats-compile.yml',
+                workflow_id: workflow.id,
                 event: 'pull_request',
                 head_sha: context.payload.pull_request.head.sha,
                 per_page: 10,
