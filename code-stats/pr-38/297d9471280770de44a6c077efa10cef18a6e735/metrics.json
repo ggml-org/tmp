@@ -1,0 +1,108 @@
+{
+  "base": "38844221227396d2651bc17bb5c1515f912b25e7",
+  "head": "297d9471280770de44a6c077efa10cef18a6e735",
+  "merge_base": "45c8ea837489be1304500dd1d298f2a671c985d4",
+  "schema_version": 4,
+  "targets": [
+    {
+      "entries": [
+        {
+          "call_nodes": 981,
+          "committed_at": "2026-11-10T09:57:35+02:00",
+          "file_cyclomatic_complexity": 25,
+          "file_nodes": 20,
+          "function_cyclomatic_complexity": 1137,
+          "role": "merge-base",
+          "sha": "45c8ea837489be1304500dd1d298f2a671c985d4",
+          "subject": "common/json-schema : fix allOf with plain types (e.g. integer) generating an empty object grammar (#31834)"
+        },
+        {
+          "call_nodes": 981,
+          "committed_at": "2026-12-24T14:33:39+02:00",
+          "file_cyclomatic_complexity": 25,
+          "file_nodes": 20,
+          "function_cyclomatic_complexity": 1137,
+          "role": "pr-head",
+          "sha": "297d9471280770de44a6c077efa10cef18a6e735",
+          "subject": "ci : retrigger simplified code stats"
+        }
+      ],
+      "name": "libggml-base"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 3019,
+          "committed_at": "2026-11-10T09:57:35+02:00",
+          "file_cyclomatic_complexity": 211,
+          "file_nodes": 245,
+          "function_cyclomatic_complexity": 7659,
+          "role": "merge-base",
+          "sha": "45c8ea837489be1304500dd1d298f2a671c985d4",
+          "subject": "common/json-schema : fix allOf with plain types (e.g. integer) generating an empty object grammar (#31834)"
+        },
+        {
+          "call_nodes": 3019,
+          "committed_at": "2026-12-24T14:33:39+02:00",
+          "file_cyclomatic_complexity": 211,
+          "file_nodes": 245,
+          "function_cyclomatic_complexity": 7659,
+          "role": "pr-head",
+          "sha": "297d9471280770de44a6c077efa10cef18a6e735",
+          "subject": "ci : retrigger simplified code stats"
+        }
+      ],
+      "name": "libllama"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 1440,
+          "committed_at": "2026-11-10T09:57:35+02:00",
+          "file_cyclomatic_complexity": 142,
+          "file_nodes": 96,
+          "function_cyclomatic_complexity": 2680,
+          "role": "merge-base",
+          "sha": "45c8ea837489be1304500dd1d298f2a671c985d4",
+          "subject": "common/json-schema : fix allOf with plain types (e.g. integer) generating an empty object grammar (#31834)"
+        },
+        {
+          "call_nodes": 1440,
+          "committed_at": "2026-12-24T14:33:39+02:00",
+          "file_cyclomatic_complexity": 142,
+          "file_nodes": 96,
+          "function_cyclomatic_complexity": 2680,
+          "role": "pr-head",
+          "sha": "297d9471280770de44a6c077efa10cef18a6e735",
+          "subject": "ci : retrigger simplified code stats"
+        }
+      ],
+      "name": "libcommon"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 882,
+          "committed_at": "2026-11-10T09:57:35+02:00",
+          "file_cyclomatic_complexity": 45,
+          "file_nodes": 33,
+          "function_cyclomatic_complexity": 1073,
+          "role": "merge-base",
+          "sha": "45c8ea837489be1304500dd1d298f2a671c985d4",
+          "subject": "common/json-schema : fix allOf with plain types (e.g. integer) generating an empty object grammar (#31834)"
+        },
+        {
+          "call_nodes": 882,
+          "committed_at": "2026-12-24T14:33:39+02:00",
+          "file_cyclomatic_complexity": 45,
+          "file_nodes": 33,
+          "function_cyclomatic_complexity": 1073,
+          "role": "pr-head",
+          "sha": "297d9471280770de44a6c077efa10cef18a6e735",
+          "subject": "ci : retrigger simplified code stats"
+        }
+      ],
+      "name": "tools/server"
+    }
+  ]
+}
