@@ -22,6 +22,8 @@ The manual compile-command generator remains available for local analyzer tests 
 
 Call analysis defaults to Tree-sitter. The backend runs `clang -E` with the compile-command arguments, maps preprocessor line markers back to source locations, and parses the preprocessed translation units with Tree-sitter. Pass `--libclang /path/to/libclang` to explicitly select the semantic libclang backend instead. CI enables that alternative only when the `CODE_STATS_USE_LIBCLANG` repository variable is `1`.
 
+Tree-sitter call resolution is syntactic rather than semantic. Unqualified calls use a fallback only when exactly one function with that name exists; ambiguous matches are left unresolved, so Tree-sitter metrics are approximations and can differ from libclang metrics.
+
 ## Idea
 
 An implementation has structure: files include files, functions call functions, and components reference types and symbols. Represent that structure as a **directed graph**, then compare graphs before and after a change.
