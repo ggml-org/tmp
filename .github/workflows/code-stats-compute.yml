@@ -19,7 +19,7 @@ jobs:
       - name: Install compiler
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential clang
+          sudo apt-get install -y --no-install-recommends build-essential clang libomp-dev
 
       - name: Checkout trusted analyzer
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
