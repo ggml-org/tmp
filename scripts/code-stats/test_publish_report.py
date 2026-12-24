@@ -108,13 +108,15 @@ class PublishReportTest(unittest.TestCase):
             ])
             self.assertEqual(result, 0)
             report = fragment.read_text()
-            self.assertIn("## Code stats: libllama", report)
+            self.assertIn("## Code stats", report)
+            self.assertIn("| Target | Files | Calls |", report)
+            self.assertIn("| `libllama` |", report)
             self.assertIn(history_report.BEGIN, report)
-            self.assertEqual(report.count("| Merge-base → PR head |"), 1)
-            self.assertIn("File cyclomatic[^file-cyclomatic]", report)
-            self.assertIn("Function cyclomatic[^function-cyclomatic]", report)
-            self.assertIn("https://example.invalid/docs/metrics.md#file-cyclomatic-complexity", report)
-            self.assertIn("https://example.invalid/docs/metrics.md#function-cyclomatic-complexity", report)
+            self.assertNotIn("| Merge-base → PR head |", report)
+            self.assertNotIn("File cyclomatic[^file-cyclomatic]", report)
+            self.assertNotIn("Function cyclomatic[^function-cyclomatic]", report)
+            self.assertNotIn("https://example.invalid/docs/metrics.md#file-cyclomatic-complexity", report)
+            self.assertNotIn("https://example.invalid/docs/metrics.md#function-cyclomatic-complexity", report)
             self.assertIn("https://raw.example/artifact/metrics.csv", report)
             self.assertIn("https://raw.example/artifact/metrics.json", report)
             self.assertNotIn("Latest master", report)
@@ -123,6 +125,53 @@ class PublishReportTest(unittest.TestCase):
             self.assertNotIn("plot.png", report)
             self.assertNotIn("Mean impact", report)
             self.assertNotIn("| LOC |", report)
+
+    def test_multi_target_schema_and_body(self):
+        compact = publish_report.clean_data(schema_two_data())
+        data = {
+            "schema_version": history_report.TARGET_SCHEMA_VERSION,
+            "base": FIRST,
+            "head": SECOND,
+            "merge_base": FIRST,
+            "targets": [
+                {"name": "libggml-base", "entries": compact["entries"]},
+                {"name": "libllama", "entries": compact["entries"]},
+            ],
+        }
+        cleaned = publish_report.clean_data(data)
+        self.assertEqual(cleaned["schema_version"], history_report.TARGET_SCHEMA_VERSION)
+        self.assertEqual([target["name"] for target in cleaned["targets"]], ["libggml-base", "libllama"])
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            output = root / "output"
+            source.mkdir()
+            source.joinpath("metrics.json").write_text(json.dumps(data))
+            result = publish_report.main([
+                "validate", str(source), str(output),
+                "--head-sha", SECOND, "--base-sha", FIRST,
+            ])
+            self.assertEqual(result, 0)
+            with (output / "metrics.csv").open() as handle:
+                reader = csv.DictReader(handle)
+                self.assertEqual(reader.fieldnames, list(history_report.TARGET_CSV_FIELDS))
+                rows = list(reader)
+                self.assertEqual(len(rows), 4)
+                self.assertEqual([row["target"] for row in rows], ["libggml-base"] * 2 + ["libllama"] * 2)
+            fragment = root / "fragment.md"
+            result = publish_report.main([
+                "body", str(output / "metrics.json"), str(fragment),
+                "--artifact-base-url", "https://raw.example/artifact",
+                "--run-url", "https://example.invalid/run",
+                "--commit-url", "https://example.invalid/commit/{commit}",
+            ])
+            self.assertEqual(result, 0)
+            report = fragment.read_text()
+            self.assertIn("## Code stats", report)
+            self.assertIn("| Target | Files | Calls |", report)
+            self.assertEqual(report.count("| `libggml-base` |"), 1)
+            self.assertEqual(report.count("| `libllama` |"), 1)
+            self.assertNotIn("## Code stats:", report)
 
     def test_compact_schema_and_migration(self):
         data = schema_two_data()

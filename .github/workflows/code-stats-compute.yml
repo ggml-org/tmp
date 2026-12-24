@@ -133,7 +133,7 @@ jobs:
             --cmake-artifact-dir "${RUNNER_TEMP}/code-stats-cmake-input"
             --jobs "${{ vars.CODE_STATS_JOBS || 1 }}"
             --call-jobs "${{ vars.CODE_STATS_CALL_JOBS || 16 }}"
-            --target-name libllama
+            --targets ../trusted/scripts/code-stats/targets.json
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             --commit-url "${{ github.server_url }}/${{ github.repository }}/commit/{commit}"
             --metrics-doc-url "${{ github.server_url }}/${{ github.repository }}/blob/${head_sha}/docs/metrics.md"

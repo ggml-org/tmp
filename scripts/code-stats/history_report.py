@@ -24,9 +24,11 @@ import analyze_files
 BEGIN = "<!-- CODE_STATS_BEGIN -->"
 END = "<!-- CODE_STATS_END -->"
 SCHEMA_VERSION = 3
+TARGET_SCHEMA_VERSION = 4
 TRACKED_METRICS = ("file_cyclomatic_complexity", "function_cyclomatic_complexity")
 IDENTITY_FIELDS = ("role", "sha", "committed_at", "subject")
 CSV_FIELDS = (*IDENTITY_FIELDS, *TRACKED_METRICS)
+TARGET_CSV_FIELDS = ("target", *CSV_FIELDS)
 SOURCE_SUFFIXES = {".c", ".C", ".cc", ".cpp", ".cxx"}
 CALL_CACHE_VERSION = 1
 UNITY_BATCH_SIZE = 16
@@ -446,7 +448,7 @@ def analyze_entries(analysis, entries, jobs):
             entry["sha"],
             analysis.include_dirs,
             analysis.call_source_dirs,
-            analysis.libclang,
+            analysis.backend,
             analysis.scope_dirs,
             analysis.scope_files,
             cmake=analysis.cmake_artifact_dir is not None,
@@ -528,6 +530,54 @@ def public_record(record):
     }
 
 
+def validate_target_name(value):
+    if not isinstance(value, str) or not value or len(value) > 80 or any(char in value for char in "`|\n\r"):
+        raise ValueError("invalid target name")
+    return value
+
+
+def load_targets(path):
+    data = json.loads(path.read_text())
+    if isinstance(data, dict):
+        data = data.get("targets")
+    if not isinstance(data, list) or not 1 <= len(data) <= 16:
+        raise ValueError("targets must be a list containing 1 to 16 targets")
+    targets = []
+    names = set()
+    fields = ("include_dirs", "scope_dirs", "scope_files", "call_source_dirs")
+    allowed = {"name", *fields}
+    for item in data:
+        if not isinstance(item, dict) or not set(item) <= allowed:
+            raise ValueError("invalid target configuration")
+        name = validate_target_name(item.get("name"))
+        if name in names:
+            raise ValueError(f"duplicate target: {name}")
+        names.add(name)
+        target = {"name": name}
+        for field in fields:
+            values = item.get(field)
+            if values is None and field == "include_dirs":
+                target[field] = None
+                continue
+            if values is None:
+                values = []
+            if not isinstance(values, list):
+                raise ValueError(f"invalid {field} for target {name}")
+            for value in values:
+                if (
+                    not isinstance(value, str)
+                    or not value
+                    or Path(value).is_absolute()
+                    or ".." in Path(value).parts
+                ):
+                    raise ValueError(f"invalid path in {field} for target {name}")
+            target[field] = values
+        if "call_source_dirs" not in item:
+            target["call_source_dirs"] = target["scope_dirs"]
+        targets.append(target)
+    return targets
+
+
 def compare_records(before, after):
     old = {metric: metric_value(before, metric) for metric in TRACKED_METRICS}
     new = {metric: metric_value(after, metric) for metric in TRACKED_METRICS}
@@ -549,9 +599,7 @@ def comparison_row(label, comparison):
     )
 
 
-def write_report(
-    path, metadata, records, artifact_base, run_url, commit_url, metrics_doc_url, target="project"
-):
+def comparison_for_entries(metadata, records):
     if not records:
         raise ValueError("report requires at least one entry")
     head = records[-1]
@@ -563,38 +611,86 @@ def write_report(
         merge_base = head
     if merge_base is None:
         raise ValueError("merge-base is missing")
-    comparison = compare_records(merge_base, head)
+    return compare_records(merge_base, head)
+
+
+def write_report(
+    path, metadata, records, artifact_base, run_url, commit_url, metrics_doc_url, target="project", targets=None
+):
+    if targets is None:
+        targets = [{"name": target, "entries": records}]
+    if not targets:
+        raise ValueError("report requires at least one target")
     lines = [
         BEGIN,
-        f"## Code stats: {target}",
+        "## Code stats",
         "",
-        f"{target} merge-base {commit_link(metadata['merge_base'], commit_url)} → PR head {commit_link(metadata['head'], commit_url)}. Only these states are analyzed; metrics are review signals, not a composite quality score.",
+        "Cyclomatic complexity on file and function call graphs:",
         "",
-        "| Comparison | File cyclomatic[^file-cyclomatic] | Function cyclomatic[^function-cyclomatic] |",
+        "| Target | Files | Calls |",
         "| --- | ---: | ---: |",
-        comparison_row("Merge-base → PR head", comparison),
+    ]
+    for item in targets:
+        name = validate_target_name(item["name"])
+        comparison = comparison_for_entries(metadata, item["entries"])
+        lines.append(
+            f"| `{name}` | "
+            f"{delta_cell(comparison, 'file_cyclomatic_complexity')} | "
+            f"{delta_cell(comparison, 'function_cyclomatic_complexity')} |"
+        )
+    lines.extend([
         "",
+        f"{commit_link(metadata['merge_base'], commit_url)} → {commit_link(metadata['head'], commit_url)} · "
         f"[CSV]({artifact_url(artifact_base, 'metrics.csv')}) · "
         f"[JSON]({artifact_url(artifact_base, 'metrics.json')})"
         + (f" · [Workflow run]({run_url})" if run_url else ""),
         "",
-        f"[^file-cyclomatic]: [File cyclomatic complexity definition]({definition_url(metrics_doc_url, 'file-cyclomatic-complexity')})",
-        f"[^function-cyclomatic]: [Function cyclomatic complexity definition]({definition_url(metrics_doc_url, 'function-cyclomatic-complexity')})",
-        "",
         END,
-    ]
+    ])
     path.write_text("\n".join(lines) + "\n")
 
 
-def write_csv(path, entries):
+def write_csv(path, entries=None, targets=None):
+    if targets is not None:
+        fieldnames = TARGET_CSV_FIELDS
+        rows = [
+            {"target": target["name"], **entry}
+            for target in targets
+            for entry in target["entries"]
+        ]
+    else:
+        fieldnames = CSV_FIELDS
+        rows = entries
     with path.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
-        for entry in entries:
+        for entry in rows:
             writer.writerow({
                 **{key: entry[key] for key in IDENTITY_FIELDS},
                 **{metric: metric_value(entry, metric) for metric in TRACKED_METRICS},
+                **({"target": entry["target"]} if targets is not None else {}),
             })
+
+
+def analyze_target(repo, temporary, metadata, target, args, index):
+    target_root = temporary / f"target-{index}"
+    target_root.mkdir()
+    include_dirs = target["include_dirs"] if target["include_dirs"] is not None else args.include_dir
+    analysis = Analysis(
+        repo,
+        target_root,
+        include_dirs,
+        args.include_tests,
+        args.libclang if args.calls else None,
+        target["call_source_dirs"],
+        scope_dirs=target["scope_dirs"],
+        scope_files=target["scope_files"],
+        call_jobs=args.call_jobs,
+        cmake_artifact_dir=args.cmake_artifact_dir,
+        calls_enabled=args.calls,
+    )
+    records = analyze_entries(analysis, metadata["entries"], args.jobs)
+    return {"name": target["name"], "entries": [public_record(record) for record in records]}
 
 
 def parse_args(argv):
@@ -614,6 +710,7 @@ def parse_args(argv):
     parser.add_argument("--call-jobs", type=int, default=1)
     parser.add_argument("--cmake-artifact-dir", type=Path)
     parser.add_argument("--target-name", default="project")
+    parser.add_argument("--targets", type=Path)
     parser.add_argument("--artifact-base-url", default="")
     parser.add_argument("--run-url", default="")
     parser.add_argument("--commit-url", default="")
@@ -634,47 +731,79 @@ def main(argv=None):
             raise ValueError("--call-jobs must be between 1 and 32")
         if not args.metrics_doc_url:
             raise ValueError("--metrics-doc-url must not be empty")
+        if args.targets and args.target_name != "project":
+            raise ValueError("--target-name cannot be used with --targets")
         repo = args.repo.resolve()
         metadata = collect_entries(repo, args.base, args.head)
         args.output_dir.mkdir(parents=True, exist_ok=True)
+        if args.targets:
+            target_configs = load_targets(args.targets)
+        else:
+            target_configs = [{
+                "name": args.target_name,
+                "include_dirs": args.include_dir,
+                "scope_dirs": args.scope_dir,
+                "scope_files": args.scope_file,
+                "call_source_dirs": args.call_source_dir or ["src"],
+            }]
         with tempfile.TemporaryDirectory(prefix="code-stats-report-") as temporary:
-            analysis = Analysis(
-                repo,
-                Path(temporary),
-                args.include_dir,
-                args.include_tests,
-                args.libclang if args.calls else None,
-                args.call_source_dir or ["src"],
-                scope_dirs=args.scope_dir,
-                scope_files=args.scope_file,
-                call_jobs=args.call_jobs,
-                cmake_artifact_dir=args.cmake_artifact_dir,
-                calls_enabled=args.calls,
-            )
-            records = analyze_entries(analysis, metadata["entries"], args.jobs)
-            public = [public_record(record) for record in records]
-            write_report(
-                args.output_dir / "report.md",
-                metadata,
-                records,
-                args.artifact_base_url,
-                args.run_url,
-                args.commit_url,
-                args.metrics_doc_url,
-                target=args.target_name,
-            )
-        output = {
-            "schema_version": SCHEMA_VERSION,
-            "generated_at": datetime.now(timezone.utc).isoformat(),
-            "base": metadata["base"],
-            "head": metadata["head"],
-            "merge_base": metadata["merge_base"],
-            "entries": public,
-        }
+            target_outputs = [
+                analyze_target(repo, Path(temporary), metadata, target, args, index)
+                for index, target in enumerate(target_configs)
+            ]
+            if args.targets:
+                write_report(
+                    args.output_dir / "report.md",
+                    metadata,
+                    [],
+                    args.artifact_base_url,
+                    args.run_url,
+                    args.commit_url,
+                    args.metrics_doc_url,
+                    targets=target_outputs,
+                )
+            else:
+                write_report(
+                    args.output_dir / "report.md",
+                    metadata,
+                    target_outputs[0]["entries"],
+                    args.artifact_base_url,
+                    args.run_url,
+                    args.commit_url,
+                    args.metrics_doc_url,
+                    target=args.target_name,
+                )
+        if args.targets:
+            output = {
+                "schema_version": TARGET_SCHEMA_VERSION,
+                "generated_at": datetime.now(timezone.utc).isoformat(),
+                "base": metadata["base"],
+                "head": metadata["head"],
+                "merge_base": metadata["merge_base"],
+                "targets": target_outputs,
+            }
+        else:
+            output = {
+                "schema_version": SCHEMA_VERSION,
+                "generated_at": datetime.now(timezone.utc).isoformat(),
+                "base": metadata["base"],
+                "head": metadata["head"],
+                "merge_base": metadata["merge_base"],
+                "entries": target_outputs[0]["entries"],
+            }
         args.output_dir.joinpath("metrics.json").write_text(json.dumps(output, indent=2, sort_keys=True) + "\n")
-        write_csv(args.output_dir / "metrics.csv", public)
-        state_word = "state" if len(records) == 1 else "states"
-        print(f"Analyzed {len(records)} {state_word} (merge-base and PR head); report: {args.output_dir / 'report.md'}")
+        write_csv(args.output_dir / "metrics.csv", output.get("entries"), output.get("targets"))
+        if args.targets:
+            print(
+                f"Analyzed {len(target_outputs)} targets ({len(metadata['entries'])} states each); "
+                f"report: {args.output_dir / 'report.md'}"
+            )
+        else:
+            state_word = "state" if len(target_outputs[0]["entries"]) == 1 else "states"
+            print(
+                f"Analyzed {len(target_outputs[0]['entries'])} {state_word} "
+                f"(merge-base and PR head); report: {args.output_dir / 'report.md'}"
+            )
         return 0
     except (OSError, ValueError, KeyError, subprocess.SubprocessError, tarfile.TarError) as error:
         print(f"history_report: {error}", file=sys.stderr)

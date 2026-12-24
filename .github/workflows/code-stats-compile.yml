@@ -65,10 +65,10 @@ jobs:
               -DGGML_NATIVE=OFF \
               -DGGML_BUILD_TESTS=OFF \
               -DLLAMA_BUILD_TESTS=OFF \
-              -DLLAMA_BUILD_TOOLS=OFF \
+              -DLLAMA_BUILD_TOOLS=ON \
               -DLLAMA_BUILD_EXAMPLES=OFF \
-              -DLLAMA_BUILD_COMMON=OFF \
-              -DLLAMA_BUILD_SERVER=OFF \
+              -DLLAMA_BUILD_COMMON=ON \
+              -DLLAMA_BUILD_SERVER=ON \
               -DLLAMA_BUILD_APP=OFF \
               -DLLAMA_BUILD_UI=OFF
           }

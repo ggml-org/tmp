@@ -31,9 +31,70 @@ def clean_identity(entry):
     return {key: entry[key] for key in history_report.IDENTITY_FIELDS}
 
 
+def clean_target_entries(entries, data):
+    if not isinstance(entries, list) or not 1 <= len(entries) <= 2:
+        raise ValueError("target artifact must contain at most two entries")
+    cleaned = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise ValueError("invalid target entry")
+        item = clean_identity(entry)
+        for metric in history_report.TRACKED_METRICS:
+            if metric not in entry:
+                raise ValueError(f"missing metric: {metric}")
+            item[metric] = validated_number(
+                entry.get(metric),
+                metric,
+                allow_none=metric == "function_cyclomatic_complexity",
+            )
+        cleaned.append(item)
+    head = cleaned[-1]
+    if head["role"] != "pr-head" or head["sha"] != data["head"]:
+        raise ValueError("last target entry must be the PR head")
+    if len(cleaned) == 2:
+        merge_base = cleaned[0]
+        if (
+            merge_base["role"] != "merge-base"
+            or merge_base["sha"] != data["merge_base"]
+            or merge_base["sha"] == head["sha"]
+        ):
+            raise ValueError("invalid target merge-base")
+    elif head["sha"] != data["merge_base"]:
+        raise ValueError("single target entry must be both merge-base and PR head")
+    return cleaned
+
+
+def clean_multi_target_data(data):
+    if "entries" in data:
+        raise ValueError("multi-target artifact must use targets")
+    targets = data.get("targets")
+    if not isinstance(targets, list) or not 1 <= len(targets) <= 16:
+        raise ValueError("invalid target list")
+    names = set()
+    cleaned_targets = []
+    for target in targets:
+        if not isinstance(target, dict) or set(target) != {"name", "entries"}:
+            raise ValueError("invalid target artifact")
+        name = history_report.validate_target_name(target.get("name"))
+        if name in names:
+            raise ValueError(f"duplicate target: {name}")
+        names.add(name)
+        cleaned_targets.append({
+            "name": name,
+            "entries": clean_target_entries(target.get("entries"), data),
+        })
+    return {
+        "schema_version": history_report.TARGET_SCHEMA_VERSION,
+        "base": data["base"],
+        "head": data["head"],
+        "merge_base": data["merge_base"],
+        "targets": cleaned_targets,
+    }
+
+
 def clean_data(data, head_sha=None, base_sha=None):
     version = data.get("schema_version")
-    if version not in (1, 2, 3):
+    if version not in (1, 2, 3, 4):
         raise ValueError("unsupported metrics schema")
     for key in ("base", "head", "merge_base"):
         if not SHA_RE.fullmatch(data.get(key, "")):
@@ -42,6 +103,8 @@ def clean_data(data, head_sha=None, base_sha=None):
         raise ValueError("artifact head is stale")
     if base_sha and data["base"] != base_sha:
         raise ValueError("artifact base is stale")
+    if version == 4:
+        return clean_multi_target_data(data)
     entries = data.get("entries")
     if version < 3:
         if not isinstance(data.get("commits"), int) or not 1 <= data["commits"] <= 100:
@@ -135,7 +198,7 @@ def validate(args):
     data = load_validated(args.input_dir, args.head_sha, args.base_sha)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     args.output_dir.joinpath("metrics.json").write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
-    history_report.write_csv(args.output_dir / "metrics.csv", data["entries"])
+    history_report.write_csv(args.output_dir / "metrics.csv", data.get("entries"), data.get("targets"))
 
 
 def body(args):
@@ -150,12 +213,13 @@ def body(args):
     history_report.write_report(
         args.output,
         metadata,
-        data["entries"],
+        data.get("entries", []),
         args.artifact_base_url,
         args.run_url,
         args.commit_url,
         args.metrics_doc_url,
         target=args.target_name,
+        targets=data.get("targets"),
     )
 
 

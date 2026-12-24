@@ -133,7 +133,7 @@ def is_cmake_unity_source(path, build_root):
         relative = path.resolve().relative_to(build_root.resolve())
     except ValueError:
         return False
-    return "llama.dir" in relative.parts and "Unity" in relative.parts
+    return any(part.endswith(".dir") for part in relative.parts) and "Unity" in relative.parts
 
 
 def in_analysis_scope(root, path, scope_dirs, scope_files, build_root):

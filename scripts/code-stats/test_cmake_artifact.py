@@ -72,6 +72,11 @@ class CMakeArtifactTest(unittest.TestCase):
             build = Path(temporary) / "build"
             unity = build / "src/CMakeFiles/llama.dir/Unity/Unity_0.cpp"
             self.assertTrue(analyze_calls.is_cmake_unity_source(unity, build))
+            self.assertTrue(
+                analyze_calls.is_cmake_unity_source(
+                    build / "common/CMakeFiles/llama-common.dir/Unity/Unity_0.cpp", build
+                )
+            )
             self.assertFalse(
                 analyze_calls.is_cmake_unity_source(build / "src/other.cpp", build)
             )

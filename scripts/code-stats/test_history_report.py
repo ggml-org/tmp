@@ -38,6 +38,22 @@ class CompactReportTest(unittest.TestCase):
         for entry in data["entries"]:
             self.assertEqual(set(entry), expected)
 
+    def test_load_targets(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "targets.json"
+            path.write_text(json.dumps([
+                {"name": "one", "scope_dirs": ["src"]},
+                {"name": "two", "include_dirs": [], "scope_files": ["include/a.h"]},
+            ]))
+            targets = history_report.load_targets(path)
+            self.assertEqual([target["name"] for target in targets], ["one", "two"])
+            self.assertIsNone(targets[0]["include_dirs"])
+            self.assertEqual(targets[0]["call_source_dirs"], ["src"])
+            self.assertEqual(targets[1]["include_dirs"], [])
+            path.write_text(json.dumps([{"name": "one"}, {"name": "one"}]))
+            with self.assertRaises(ValueError):
+                history_report.load_targets(path)
+
     def test_merge_base_and_pr_report(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -87,14 +103,16 @@ class CompactReportTest(unittest.TestCase):
                 self.assertEqual(reader.fieldnames, list(history_report.CSV_FIELDS))
                 self.assertEqual(len(list(reader)), 2)
             report = (output / "report.md").read_text()
-            self.assertIn("## Code stats: libllama", report)
+            self.assertIn("## Code stats", report)
+            self.assertIn("| Target | Files | Calls |", report)
+            self.assertIn("| `libllama` |", report)
             self.assertIn(history_report.BEGIN, report)
             self.assertIn(history_report.END, report)
-            self.assertEqual(report.count("| Merge-base → PR head |"), 1)
-            self.assertIn("File cyclomatic[^file-cyclomatic]", report)
-            self.assertIn("Function cyclomatic[^function-cyclomatic]", report)
-            self.assertIn("https://example.invalid/docs/metrics.md#file-cyclomatic-complexity", report)
-            self.assertIn("https://example.invalid/docs/metrics.md#function-cyclomatic-complexity", report)
+            self.assertNotIn("| Merge-base → PR head |", report)
+            self.assertNotIn("File cyclomatic[^file-cyclomatic]", report)
+            self.assertNotIn("Function cyclomatic[^function-cyclomatic]", report)
+            self.assertNotIn("https://example.invalid/docs/metrics.md#file-cyclomatic-complexity", report)
+            self.assertNotIn("https://example.invalid/docs/metrics.md#function-cyclomatic-complexity", report)
             self.assertIn("https://example.invalid/artifacts/metrics.csv", report)
             self.assertIn("https://example.invalid/artifacts/metrics.json", report)
             self.assertNotIn("Latest master", report)
@@ -104,6 +122,52 @@ class CompactReportTest(unittest.TestCase):
             self.assertNotIn("Mean impact", report)
             self.assertNotIn("| LOC |", report)
             self.assertFalse((output / "plot.png").exists())
+
+    def test_multi_target_report(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo = root / "repo"
+            repo.mkdir()
+            self.git(repo, "init", "-b", "master")
+            for relative, source in {
+                "src/a.cpp": "int a() { return 1; }\n",
+                "ggml/src/ggml.c": "int g(void) { return 1; }\n",
+                "common/common.cpp": "int c() { return 1; }\n",
+                "tools/server/server.cpp": "int s() { return 1; }\n",
+            }.items():
+                self.write(repo, relative, source)
+            base = self.commit(repo, "base")
+            self.write(repo, "src/b.cpp", "int b() { return 2; }\n")
+            head = self.commit(repo, "head")
+            config = root / "targets.json"
+            config.write_text(json.dumps([
+                {"name": "libggml-base", "include_dirs": [], "scope_dirs": ["ggml/src"]},
+                {"name": "libllama", "include_dirs": [], "scope_dirs": ["src"]},
+                {"name": "libcommon", "include_dirs": [], "scope_dirs": ["common"]},
+                {"name": "tools/server", "include_dirs": [], "scope_dirs": ["tools/server"]},
+            ]))
+            output = root / "output"
+            result = history_report.main([
+                str(repo), "--base", base, "--head", head, "--output-dir", str(output),
+                "--targets", str(config),
+            ])
+            self.assertEqual(result, 0)
+            data = json.loads((output / "metrics.json").read_text())
+            self.assertEqual(data["schema_version"], history_report.TARGET_SCHEMA_VERSION)
+            self.assertEqual(
+                [target["name"] for target in data["targets"]],
+                ["libggml-base", "libllama", "libcommon", "tools/server"],
+            )
+            self.assertEqual(data["targets"][1]["entries"][-1]["file_cyclomatic_complexity"], 2)
+            with (output / "metrics.csv").open() as handle:
+                reader = csv.DictReader(handle)
+                self.assertEqual(reader.fieldnames, list(history_report.TARGET_CSV_FIELDS))
+                self.assertEqual(len(list(reader)), 8)
+            report = (output / "report.md").read_text()
+            self.assertIn("| Target | Files | Calls |", report)
+            for name in ("libggml-base", "libllama", "libcommon", "tools/server"):
+                self.assertEqual(report.count(f"| `{name}` |"), 1)
+            self.assertNotIn("## Code stats:", report)
 
     @unittest.skipUnless(os.environ.get("ANALYZE_LIBCLANG"), "set ANALYZE_LIBCLANG to run call graph tests")
     def test_function_cyclomatic_report(self):
@@ -145,8 +209,8 @@ class CompactReportTest(unittest.TestCase):
             self.assertEqual(head_metrics["file_cyclomatic_complexity"], 2)
             self.assertEqual(head_metrics["function_cyclomatic_complexity"], 2)
             report = (output / "report.md").read_text()
-            self.assertIn("Function cyclomatic[^function-cyclomatic]", report)
-            self.assertIn("#function-cyclomatic-complexity", report)
+            self.assertIn("| Target | Files | Calls |", report)
+            self.assertNotIn("Function cyclomatic[^function-cyclomatic]", report)
             self.assertIn("1 → 2 (+1)", report)
             self.assertNotIn("plot.png", report)
             self.assertFalse((output / "plot.png").exists())

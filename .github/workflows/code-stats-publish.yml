@@ -160,8 +160,7 @@ jobs:
             --artifact-base-url "$ARTIFACT_BASE_URL" \
             --run-url "$RUN_URL" \
             --commit-url "$COMMIT_URL" \
-            --metrics-doc-url "$METRICS_DOC_URL" \
-            --target-name libllama
+            --metrics-doc-url "$METRICS_DOC_URL"
 
       - id: get_body
         name: Get current PR body

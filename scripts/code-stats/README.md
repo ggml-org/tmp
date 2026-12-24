@@ -1,6 +1,6 @@
 # Code stats, minimally
 
-The current CI report targets `libllama`: `src/` and `include/llama.h` are in the file graph, and `src/` is in the function graph. Use `--scope-dir` and `--scope-file` to select the same target when running the analyzer locally.
+The CI report tracks `libggml-base`, `libllama`, `libcommon`, and `tools/server`. Their file and call scopes are defined in [targets.json](targets.json). Use `--targets scripts/code-stats/targets.json` to select the same targets locally, or the existing `--scope-dir` and `--scope-file` options for a single target.
 
 ## CI reporting
 
