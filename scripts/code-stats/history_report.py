@@ -75,6 +75,14 @@ def metric_value(record, metric):
 
 
 def write_compile_commands(root, path, include_dirs, source_dirs, object_root):
+    version_template = root / "src" / "llama-version.h.in"
+    version_header = root / "src" / "llama-version.h"
+    if version_template.is_file() and not version_header.exists():
+        version_header.write_text(
+            version_template.read_text()
+            .replace("@LLAMA_VERSION@", "unknown")
+            .replace("@LLAMA_BUILD_COMMIT@", "unknown")
+        )
     entries = []
     include_dirs = include_dirs or (["include"] if (root / "include").is_dir() else [])
     for source_dir in source_dirs:
