@@ -1,0 +1,108 @@
+{
+  "base": "588334d616644d10c036f81ee9e63aa3d993ee5d",
+  "head": "57a43dcd0e3f8aca8d71395531e343357a38921d",
+  "merge_base": "588334d616644d10c036f81ee9e63aa3d993ee5d",
+  "schema_version": 4,
+  "targets": [
+    {
+      "entries": [
+        {
+          "call_nodes": 1001,
+          "committed_at": "2026-12-24T14:59:54+02:00",
+          "file_cyclomatic_complexity": 25,
+          "file_nodes": 20,
+          "function_cyclomatic_complexity": 1189,
+          "role": "merge-base",
+          "sha": "588334d616644d10c036f81ee9e63aa3d993ee5d",
+          "subject": "code-stats : support current UI header layout"
+        },
+        {
+          "call_nodes": 1001,
+          "committed_at": "2026-12-24T15:00:20+02:00",
+          "file_cyclomatic_complexity": 25,
+          "file_nodes": 20,
+          "function_cyclomatic_complexity": 1189,
+          "role": "pr-head",
+          "sha": "57a43dcd0e3f8aca8d71395531e343357a38921d",
+          "subject": "ci : retrigger code stats with UI fallback"
+        }
+      ],
+      "name": "libggml-base"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 3555,
+          "committed_at": "2026-12-24T14:59:54+02:00",
+          "file_cyclomatic_complexity": 230,
+          "file_nodes": 268,
+          "function_cyclomatic_complexity": 8786,
+          "role": "merge-base",
+          "sha": "588334d616644d10c036f81ee9e63aa3d993ee5d",
+          "subject": "code-stats : support current UI header layout"
+        },
+        {
+          "call_nodes": 3555,
+          "committed_at": "2026-12-24T15:00:20+02:00",
+          "file_cyclomatic_complexity": 230,
+          "file_nodes": 268,
+          "function_cyclomatic_complexity": 8786,
+          "role": "pr-head",
+          "sha": "57a43dcd0e3f8aca8d71395531e343357a38921d",
+          "subject": "ci : retrigger code stats with UI fallback"
+        }
+      ],
+      "name": "libllama"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 1647,
+          "committed_at": "2026-12-24T14:59:54+02:00",
+          "file_cyclomatic_complexity": 149,
+          "file_nodes": 100,
+          "function_cyclomatic_complexity": 3112,
+          "role": "merge-base",
+          "sha": "588334d616644d10c036f81ee9e63aa3d993ee5d",
+          "subject": "code-stats : support current UI header layout"
+        },
+        {
+          "call_nodes": 1647,
+          "committed_at": "2026-12-24T15:00:20+02:00",
+          "file_cyclomatic_complexity": 149,
+          "file_nodes": 100,
+          "function_cyclomatic_complexity": 3112,
+          "role": "pr-head",
+          "sha": "57a43dcd0e3f8aca8d71395531e343357a38921d",
+          "subject": "ci : retrigger code stats with UI fallback"
+        }
+      ],
+      "name": "libcommon"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 1099,
+          "committed_at": "2026-12-24T14:59:54+02:00",
+          "file_cyclomatic_complexity": 54,
+          "file_nodes": 39,
+          "function_cyclomatic_complexity": 1315,
+          "role": "merge-base",
+          "sha": "588334d616644d10c036f81ee9e63aa3d993ee5d",
+          "subject": "code-stats : support current UI header layout"
+        },
+        {
+          "call_nodes": 1099,
+          "committed_at": "2026-12-24T15:00:20+02:00",
+          "file_cyclomatic_complexity": 54,
+          "file_nodes": 39,
+          "function_cyclomatic_complexity": 1315,
+          "role": "pr-head",
+          "sha": "57a43dcd0e3f8aca8d71395531e343357a38921d",
+          "subject": "ci : retrigger code stats with UI fallback"
+        }
+      ],
+      "name": "tools/server"
+    }
+  ]
+}

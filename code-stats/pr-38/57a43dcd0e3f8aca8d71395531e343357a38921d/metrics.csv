@@ -1,0 +1,9 @@
+target,role,sha,committed_at,subject,file_nodes,call_nodes,file_cyclomatic_complexity,function_cyclomatic_complexity
+libggml-base,merge-base,588334d616644d10c036f81ee9e63aa3d993ee5d,2026-12-24T14:59:54+02:00,code-stats : support current UI header layout,20,1001,25,1189
+libggml-base,pr-head,57a43dcd0e3f8aca8d71395531e343357a38921d,2026-12-24T15:00:20+02:00,ci : retrigger code stats with UI fallback,20,1001,25,1189
+libllama,merge-base,588334d616644d10c036f81ee9e63aa3d993ee5d,2026-12-24T14:59:54+02:00,code-stats : support current UI header layout,268,3555,230,8786
+libllama,pr-head,57a43dcd0e3f8aca8d71395531e343357a38921d,2026-12-24T15:00:20+02:00,ci : retrigger code stats with UI fallback,268,3555,230,8786
+libcommon,merge-base,588334d616644d10c036f81ee9e63aa3d993ee5d,2026-12-24T14:59:54+02:00,code-stats : support current UI header layout,100,1647,149,3112
+libcommon,pr-head,57a43dcd0e3f8aca8d71395531e343357a38921d,2026-12-24T15:00:20+02:00,ci : retrigger code stats with UI fallback,100,1647,149,3112
+tools/server,merge-base,588334d616644d10c036f81ee9e63aa3d993ee5d,2026-12-24T14:59:54+02:00,code-stats : support current UI header layout,39,1099,54,1315
+tools/server,pr-head,57a43dcd0e3f8aca8d71395531e343357a38921d,2026-12-24T15:00:20+02:00,ci : retrigger code stats with UI fallback,39,1099,54,1315
