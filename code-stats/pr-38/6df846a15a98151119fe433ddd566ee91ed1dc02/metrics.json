@@ -1,0 +1,24 @@
+{
+  "base": "38844221227396d2651bc17bb5c1515f912b25e7",
+  "entries": [
+    {
+      "committed_at": "2026-11-10T09:57:35+02:00",
+      "file_cyclomatic_complexity": 211,
+      "function_cyclomatic_complexity": 7986,
+      "role": "merge-base",
+      "sha": "45c8ea837489be1304500dd1d298f2a671c985d4",
+      "subject": "common/json-schema : fix allOf with plain types (e.g. integer) generating an empty object grammar (#31834)"
+    },
+    {
+      "committed_at": "2026-12-24T11:09:10+02:00",
+      "file_cyclomatic_complexity": 211,
+      "function_cyclomatic_complexity": 7986,
+      "role": "pr-head",
+      "sha": "6df846a15a98151119fe433ddd566ee91ed1dc02",
+      "subject": "ci : retrigger scaled HF code stats"
+    }
+  ],
+  "head": "6df846a15a98151119fe433ddd566ee91ed1dc02",
+  "merge_base": "45c8ea837489be1304500dd1d298f2a671c985d4",
+  "schema_version": 3
+}

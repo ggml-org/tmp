@@ -1,0 +1,3 @@
+role,sha,committed_at,subject,file_cyclomatic_complexity,function_cyclomatic_complexity
+merge-base,45c8ea837489be1304500dd1d298f2a671c985d4,2026-11-10T09:57:35+02:00,common/json-schema : fix allOf with plain types (e.g. integer) generating an empty object grammar (#31834),211,7986
+pr-head,6df846a15a98151119fe433ddd566ee91ed1dc02,2026-12-24T11:09:10+02:00,ci : retrigger scaled HF code stats,211,7986
