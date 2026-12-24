@@ -27,7 +27,8 @@ SCHEMA_VERSION = 3
 TARGET_SCHEMA_VERSION = 4
 TRACKED_METRICS = ("file_cyclomatic_complexity", "function_cyclomatic_complexity")
 IDENTITY_FIELDS = ("role", "sha", "committed_at", "subject")
-CSV_FIELDS = (*IDENTITY_FIELDS, *TRACKED_METRICS)
+FILE_NODES_FIELD = "file_nodes"
+CSV_FIELDS = (*IDENTITY_FIELDS, FILE_NODES_FIELD, *TRACKED_METRICS)
 TARGET_CSV_FIELDS = ("target", *CSV_FIELDS)
 SOURCE_SUFFIXES = {".c", ".C", ".cc", ".cpp", ".cxx"}
 CALL_CACHE_VERSION = 1
@@ -525,6 +526,37 @@ def delta_cell(comparison, metric):
     return f"{display(before)} → {display(after)} ({delta:+})"
 
 
+def file_node_count(record):
+    if FILE_NODES_FIELD in record:
+        return record[FILE_NODES_FIELD]
+    metrics = record.get("metrics")
+    return metrics.get("nodes") if isinstance(metrics, dict) else None
+
+
+def normalized_value(record):
+    nodes = file_node_count(record)
+    calls = metric_value(record, "function_cyclomatic_complexity")
+    if nodes is None or not nodes or calls is None:
+        return None
+    return calls / nodes
+
+
+def file_nodes_cell(before, after):
+    old = file_node_count(before)
+    new = file_node_count(after)
+    if old is None or new is None:
+        return "n/a"
+    return f"{display(old)} → {display(new)} ({new - old:+})"
+
+
+def normalized_cell(before, after):
+    old = normalized_value(before)
+    new = normalized_value(after)
+    if old is None or new is None:
+        return "n/a"
+    return f"{old:.2f} → {new:.2f} ({new - old:+.2f})"
+
+
 def artifact_url(base, path):
     return f"{base.rstrip('/')}/{path}" if base else path
 
@@ -542,6 +574,7 @@ def definition_url(base, anchor):
 def public_record(record):
     return {
         **{key: record[key] for key in IDENTITY_FIELDS},
+        FILE_NODES_FIELD: file_node_count(record),
         **{metric: metric_value(record, metric) for metric in TRACKED_METRICS},
     }
 
@@ -615,7 +648,7 @@ def comparison_row(label, comparison):
     )
 
 
-def comparison_for_entries(metadata, records):
+def comparison_records(metadata, records):
     if not records:
         raise ValueError("report requires at least one entry")
     head = records[-1]
@@ -627,7 +660,12 @@ def comparison_for_entries(metadata, records):
         merge_base = head
     if merge_base is None:
         raise ValueError("merge-base is missing")
-    return compare_records(merge_base, head)
+    return merge_base, head
+
+
+def comparison_for_entries(metadata, records):
+    before, after = comparison_records(metadata, records)
+    return compare_records(before, after)
 
 
 def write_report(
@@ -643,16 +681,19 @@ def write_report(
         "",
         "Cyclomatic complexity on file and function call graphs:",
         "",
-        "| Target | Files | Calls |",
-        "| --- | ---: | ---: |",
+        "| Target | N(files) | C(files) | C(calls) | C/N |",
+        "| --- | ---: | ---: | ---: | ---: |",
     ]
     for item in targets:
         name = validate_target_name(item["name"])
-        comparison = comparison_for_entries(metadata, item["entries"])
+        before, head = comparison_records(metadata, item["entries"])
+        comparison = compare_records(before, head)
         lines.append(
             f"| `{name}` | "
+            f"{file_nodes_cell(before, head)} | "
             f"{delta_cell(comparison, 'file_cyclomatic_complexity')} | "
-            f"{delta_cell(comparison, 'function_cyclomatic_complexity')} |"
+            f"{delta_cell(comparison, 'function_cyclomatic_complexity')} | "
+            f"{normalized_cell(before, head)} |"
         )
     lines.extend([
         "",
@@ -683,6 +724,7 @@ def write_csv(path, entries=None, targets=None):
         for entry in rows:
             writer.writerow({
                 **{key: entry[key] for key in IDENTITY_FIELDS},
+                **{FILE_NODES_FIELD: file_node_count(entry)},
                 **{metric: metric_value(entry, metric) for metric in TRACKED_METRICS},
                 **({"target": entry["target"]} if targets is not None else {}),
             })

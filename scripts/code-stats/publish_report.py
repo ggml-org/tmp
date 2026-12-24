@@ -47,6 +47,12 @@ def clean_target_entries(entries, data):
                 metric,
                 allow_none=metric == "function_cyclomatic_complexity",
             )
+        file_nodes = entry.get(report.FILE_NODES_FIELD)
+        if file_nodes is None and isinstance(entry.get("metrics"), dict):
+            file_nodes = entry["metrics"].get("nodes")
+        item[report.FILE_NODES_FIELD] = validated_number(
+            file_nodes, report.FILE_NODES_FIELD, allow_none=True
+        )
         cleaned.append(item)
     head = cleaned[-1]
     if head["role"] != "pr-head" or head["sha"] != data["head"]:
@@ -150,6 +156,12 @@ def clean_data(data, head_sha=None, base_sha=None):
             )
         cleaned["file_cyclomatic_complexity"] = file_value
         cleaned["function_cyclomatic_complexity"] = function_value
+        file_nodes = entry.get(report.FILE_NODES_FIELD)
+        if file_nodes is None and isinstance(entry.get("metrics"), dict):
+            file_nodes = entry["metrics"].get("nodes")
+        cleaned[report.FILE_NODES_FIELD] = validated_number(
+            file_nodes, report.FILE_NODES_FIELD, allow_none=True
+        )
         clean_entries.append(cleaned)
     head = clean_entries[-1]
     if head["role"] != "pr-head" or head["sha"] != data["head"]:
