@@ -103,7 +103,6 @@ class PublishReportTest(unittest.TestCase):
                 "--artifact-base-url", "https://raw.example/artifact",
                 "--run-url", "https://example.invalid/run",
                 "--commit-url", "https://example.invalid/commit/{commit}",
-                "--metrics-doc-url", "https://example.invalid/docs/metrics.md",
                 "--target-name", "libllama",
             ])
             self.assertEqual(result, 0)
@@ -115,8 +114,6 @@ class PublishReportTest(unittest.TestCase):
             self.assertNotIn("| Merge-base → PR head |", report_text)
             self.assertNotIn("File cyclomatic[^file-cyclomatic]", report_text)
             self.assertNotIn("Function cyclomatic[^function-cyclomatic]", report_text)
-            self.assertNotIn("https://example.invalid/docs/metrics.md#file-cyclomatic-complexity", report_text)
-            self.assertNotIn("https://example.invalid/docs/metrics.md#function-cyclomatic-complexity", report_text)
             self.assertIn("https://raw.example/artifact/metrics.csv", report_text)
             self.assertIn("https://raw.example/artifact/metrics.json", report_text)
             self.assertNotIn("Latest master", report_text)

@@ -122,21 +122,13 @@ jobs:
             --base "$base_sha"
             --head "$head_sha"
             --output-dir "${RUNNER_TEMP}/code-stats"
-            --include-dir include
-            --include-dir src
-            --include-dir ggml/include
-            --include-dir ggml/src
-            --scope-dir src
-            --scope-file include/llama.h
             --calls
-            --call-source-dir src
             --cmake-artifact-dir "${RUNNER_TEMP}/code-stats-cmake-input"
             --jobs "${{ vars.CODE_STATS_JOBS || 1 }}"
             --call-jobs "${{ vars.CODE_STATS_CALL_JOBS || 16 }}"
             --targets ../trusted/scripts/code-stats/targets.json
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             --commit-url "${{ github.server_url }}/${{ github.repository }}/commit/{commit}"
-            --metrics-doc-url "${{ github.server_url }}/${{ github.repository }}/blob/${head_sha}/docs/metrics.md"
           )
           if [[ "$USE_LIBCLANG" == "1" ]]; then
             command+=(--libclang "$libclang")

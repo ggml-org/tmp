@@ -152,7 +152,6 @@ jobs:
           ARTIFACT_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.artifact_sha }}/code-stats/pr-${{ steps.resolve.outputs.pr_number }}/${{ steps.resolve.outputs.head_sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
           COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/{commit}
-          METRICS_DOC_URL: ${{ github.server_url }}/${{ github.repository }}/blob/${{ steps.resolve.outputs.head_sha }}/docs/metrics.md
           BASE_REF: ${{ steps.resolve.outputs.base_ref }}
         run: |
           git fetch origin "$BASE_REF"
@@ -162,8 +161,7 @@ jobs:
             "${RUNNER_TEMP}/code-stats-body.md" \
             --artifact-base-url "$ARTIFACT_BASE_URL" \
             --run-url "$RUN_URL" \
-            --commit-url "$COMMIT_URL" \
-            --metrics-doc-url "$METRICS_DOC_URL"
+            --commit-url "$COMMIT_URL"
 
       - id: get_body
         name: Get current PR body

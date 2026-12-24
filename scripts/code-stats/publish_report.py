@@ -31,6 +31,17 @@ def clean_identity(entry):
     return {key: entry[key] for key in report.IDENTITY_FIELDS}
 
 
+def clean_node_counts(entry, item):
+    for field, metrics_key in (
+        (report.FILE_NODES_FIELD, "metrics"),
+        (report.CALL_NODES_FIELD, "call_metrics"),
+    ):
+        value = entry.get(field)
+        if value is None and isinstance(entry.get(metrics_key), dict):
+            value = entry[metrics_key].get("nodes")
+        item[field] = validated_number(value, field, allow_none=True)
+
+
 def clean_target_entries(entries, data):
     if not isinstance(entries, list) or not 1 <= len(entries) <= 2:
         raise ValueError("target artifact must contain at most two entries")
@@ -47,18 +58,7 @@ def clean_target_entries(entries, data):
                 metric,
                 allow_none=metric == "function_cyclomatic_complexity",
             )
-        file_nodes = entry.get(report.FILE_NODES_FIELD)
-        if file_nodes is None and isinstance(entry.get("metrics"), dict):
-            file_nodes = entry["metrics"].get("nodes")
-        item[report.FILE_NODES_FIELD] = validated_number(
-            file_nodes, report.FILE_NODES_FIELD, allow_none=True
-        )
-        call_nodes = entry.get(report.CALL_NODES_FIELD)
-        if call_nodes is None and isinstance(entry.get("call_metrics"), dict):
-            call_nodes = entry["call_metrics"].get("nodes")
-        item[report.CALL_NODES_FIELD] = validated_number(
-            call_nodes, report.CALL_NODES_FIELD, allow_none=True
-        )
+        clean_node_counts(entry, item)
         cleaned.append(item)
     head = cleaned[-1]
     if head["role"] != "pr-head" or head["sha"] != data["head"]:
@@ -162,18 +162,7 @@ def clean_data(data, head_sha=None, base_sha=None):
             )
         cleaned["file_cyclomatic_complexity"] = file_value
         cleaned["function_cyclomatic_complexity"] = function_value
-        file_nodes = entry.get(report.FILE_NODES_FIELD)
-        if file_nodes is None and isinstance(entry.get("metrics"), dict):
-            file_nodes = entry["metrics"].get("nodes")
-        cleaned[report.FILE_NODES_FIELD] = validated_number(
-            file_nodes, report.FILE_NODES_FIELD, allow_none=True
-        )
-        call_nodes = entry.get(report.CALL_NODES_FIELD)
-        if call_nodes is None and isinstance(entry.get("call_metrics"), dict):
-            call_nodes = entry["call_metrics"].get("nodes")
-        cleaned[report.CALL_NODES_FIELD] = validated_number(
-            call_nodes, report.CALL_NODES_FIELD, allow_none=True
-        )
+        clean_node_counts(entry, cleaned)
         clean_entries.append(cleaned)
     head = clean_entries[-1]
     if head["role"] != "pr-head" or head["sha"] != data["head"]:
@@ -226,8 +215,6 @@ def validate(args):
 
 
 def body(args):
-    if not args.metrics_doc_url:
-        raise ValueError("--metrics-doc-url must not be empty")
     data = clean_data(json.loads(args.input.read_text()))
     metadata = {
         "base": data["base"],
@@ -241,7 +228,6 @@ def body(args):
         args.artifact_base_url,
         args.run_url,
         args.commit_url,
-        args.metrics_doc_url,
         target=args.target_name,
         targets=data.get("targets"),
     )
@@ -261,7 +247,6 @@ def parse_args(argv):
     body_parser.add_argument("--artifact-base-url", required=True)
     body_parser.add_argument("--run-url", default="")
     body_parser.add_argument("--commit-url", default="")
-    body_parser.add_argument("--metrics-doc-url", default="docs/metrics.md")
     body_parser.add_argument("--target-name", default="project")
     return parser.parse_args(argv)
 

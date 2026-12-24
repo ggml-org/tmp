@@ -82,7 +82,6 @@ class CompactReportTest(unittest.TestCase):
                 "--artifact-base-url", "https://example.invalid/artifacts",
                 "--run-url", "https://example.invalid/run",
                 "--commit-url", "https://example.invalid/commit/{commit}",
-                "--metrics-doc-url", "https://example.invalid/docs/metrics.md",
                 "--target-name", "libllama",
             ])
             self.assertEqual(result, 0)
@@ -111,8 +110,6 @@ class CompactReportTest(unittest.TestCase):
             self.assertNotIn("| Merge-base → PR head |", report_text)
             self.assertNotIn("File cyclomatic[^file-cyclomatic]", report_text)
             self.assertNotIn("Function cyclomatic[^function-cyclomatic]", report_text)
-            self.assertNotIn("https://example.invalid/docs/metrics.md#file-cyclomatic-complexity", report_text)
-            self.assertNotIn("https://example.invalid/docs/metrics.md#function-cyclomatic-complexity", report_text)
             self.assertIn("https://example.invalid/artifacts/metrics.csv", report_text)
             self.assertIn("https://example.invalid/artifacts/metrics.json", report_text)
             self.assertNotIn("Latest master", report_text)
@@ -203,12 +200,11 @@ class CompactReportTest(unittest.TestCase):
                 "",
                 "",
                 "",
-                "",
                 target="demo",
             )
             text = output.read_text()
             self.assertIn("| Target | C(files) | C(files)/N | C(calls) | C(calls)/N |", text)
-            self.assertIn("| `demo` | 1 → 3 (+2) | 0.50 → 0.75 (+0.25) | 2 → 8 (+6) | 1.00 → 2.00 (+1.00) |", text)
+            self.assertIn("| `demo` | 1 → 3 (+2) | 0.500 → 0.750 (+0.250) | 2 → 8 (+6) | 1.000 → 2.000 (+1.000) |", text)
 
     @unittest.skipUnless(os.environ.get("ANALYZE_LIBCLANG"), "set ANALYZE_LIBCLANG to run call graph tests")
     def test_function_cyclomatic_report(self):
@@ -237,7 +233,6 @@ class CompactReportTest(unittest.TestCase):
                 "--libclang", os.environ["ANALYZE_LIBCLANG"],
                 "--jobs", "2",
                 "--call-jobs", "2",
-                "--metrics-doc-url", "https://example.invalid/docs/metrics.md",
             ])
             self.assertEqual(result, 0)
             data = json.loads((output / "metrics.json").read_text())

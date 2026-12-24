@@ -553,7 +553,7 @@ def normalized_cell(before, after, metric, node_count):
     new = normalized_value(after, metric, node_count(after))
     if old is None or new is None:
         return "n/a"
-    return f"{old:.2f} → {new:.2f} ({new - old:+.2f})"
+    return f"{old:.3f} → {new:.3f} ({new - old:+.3f})"
 
 
 def artifact_url(base, path):
@@ -564,10 +564,6 @@ def commit_link(sha, template):
     if template:
         return f"[`{sha[:7]}`]({template.format(commit=sha)})"
     return f"`{sha[:7]}`"
-
-
-def definition_url(base, anchor):
-    return f"{base.split('#', 1)[0]}#{anchor}"
 
 
 def public_record(record):
@@ -640,14 +636,6 @@ def compare_records(before, after):
     }
 
 
-def comparison_row(label, comparison):
-    return (
-        f"| {label} | "
-        + " | ".join(delta_cell(comparison, metric) for metric in TRACKED_METRICS)
-        + " |"
-    )
-
-
 def comparison_records(metadata, records):
     if not records:
         raise ValueError("report requires at least one entry")
@@ -663,13 +651,8 @@ def comparison_records(metadata, records):
     return merge_base, head
 
 
-def comparison_for_entries(metadata, records):
-    before, after = comparison_records(metadata, records)
-    return compare_records(before, after)
-
-
 def write_report(
-    path, metadata, records, artifact_base, run_url, commit_url, metrics_doc_url, target="project", targets=None
+    path, metadata, records, artifact_base, run_url, commit_url, target="project", targets=None
 ):
     if targets is None:
         targets = [{"name": target, "entries": records}]
@@ -773,7 +756,6 @@ def parse_args(argv):
     parser.add_argument("--artifact-base-url", default="")
     parser.add_argument("--run-url", default="")
     parser.add_argument("--commit-url", default="")
-    parser.add_argument("--metrics-doc-url", default="docs/metrics.md")
     return parser.parse_args(argv)
 
 
@@ -788,8 +770,6 @@ def main(argv=None):
             raise ValueError("--jobs must be between 1 and 16")
         if not 1 <= args.call_jobs <= 32:
             raise ValueError("--call-jobs must be between 1 and 32")
-        if not args.metrics_doc_url:
-            raise ValueError("--metrics-doc-url must not be empty")
         if args.targets and args.target_name != "project":
             raise ValueError("--target-name cannot be used with --targets")
         repo = args.repo.resolve()
@@ -818,7 +798,6 @@ def main(argv=None):
                     args.artifact_base_url,
                     args.run_url,
                     args.commit_url,
-                    args.metrics_doc_url,
                     targets=target_outputs,
                 )
             else:
@@ -829,7 +808,6 @@ def main(argv=None):
                     args.artifact_base_url,
                     args.run_url,
                     args.commit_url,
-                    args.metrics_doc_url,
                     target=args.target_name,
                 )
         if args.targets:
