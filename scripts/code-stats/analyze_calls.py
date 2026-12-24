@@ -126,8 +126,32 @@ def path_in_target(root, path, scope_dirs, scope_files):
     return relative is not None and in_scope(relative, scope_dirs, scope_files)
 
 
+def is_cmake_unity_source(path, build_root):
+    if build_root is None:
+        return False
+    try:
+        relative = path.resolve().relative_to(build_root.resolve())
+    except ValueError:
+        return False
+    return "llama.dir" in relative.parts and "Unity" in relative.parts
+
+
+def in_analysis_scope(root, path, scope_dirs, scope_files, build_root):
+    return path_in_target(root, path, scope_dirs, scope_files) or is_cmake_unity_source(
+        path, build_root
+    )
+
+
+def validate_cmake_arguments(arguments):
+    for index, argument in enumerate(arguments):
+        if argument.startswith("-fplugin") or argument in {"-B", "-wrapper"}:
+            raise ValueError(f"unsafe CMake compiler argument: {argument}")
+        if argument == "-Xclang" and index + 1 < len(arguments) and arguments[index + 1] == "load":
+            raise ValueError("unsafe CMake clang plugin argument")
+
+
 def parse_translation_unit(job):
-    root, source, directory, arguments, libclang, scope_dirs, scope_files = job
+    root, source, directory, arguments, libclang, scope_dirs, scope_files, build_root = job
     cindex = load_clang(libclang)
     try:
         index = cindex.Index.create()
@@ -160,7 +184,9 @@ def parse_translation_unit(job):
         if location_path and not location_path.is_absolute():
             location_path = directory / location_path
         if kind in FUNCTION_KINDS and cursor.is_definition():
-            if location_path and path_in_target(root, location_path, scope_dirs, scope_files):
+            if location_path and in_analysis_scope(
+                root, location_path, scope_dirs, scope_files, build_root
+            ):
                 usr = cursor.get_usr()
                 functions[usr] = qualified_name(cursor)
                 current = usr
@@ -168,7 +194,7 @@ def parse_translation_unit(job):
                 current = None
         if (
             location_path
-            and path_in_target(root, location_path, scope_dirs, scope_files)
+            and in_analysis_scope(root, location_path, scope_dirs, scope_files, build_root)
             and current
             and kind in CALL_KINDS
         ):
@@ -187,6 +213,8 @@ def create_call_snapshot(
     scope_dirs=(),
     scope_files=(),
     jobs=1,
+    cmake_build_root=None,
+    trusted_compiler=False,
 ):
     if not 1 <= jobs <= 32:
         raise ValueError("jobs must be between 1 and 32")
@@ -199,17 +227,23 @@ def create_call_snapshot(
         source = Path(entry["file"])
         if not source.is_absolute():
             source = directory / source
-        if not path_in_target(root, source, scope_dirs, scope_files):
+        if not in_analysis_scope(root, source, scope_dirs, scope_files, cmake_build_root):
             continue
-        compiler, _ = command_parts(entry)
+        if trusted_compiler:
+            compiler = "cc" if source.suffix == ".c" else "c++"
+        else:
+            compiler, _ = command_parts(entry)
         cache_key = (compiler, source.suffix)
         if cache_key not in system_cache:
             system_cache[cache_key] = system_arguments(
                 compiler, source, system_includes
             )
-        arguments = clean_arguments(entry, source) + system_cache[cache_key]
+        arguments = clean_arguments(entry, source)
+        if trusted_compiler:
+            validate_cmake_arguments(arguments)
+        arguments += system_cache[cache_key]
         prepared.append(
-            (root, source, directory, arguments, libclang, scope_dirs, scope_files)
+            (root, source, directory, arguments, libclang, scope_dirs, scope_files, cmake_build_root)
         )
     if jobs == 1:
         results = [parse_translation_unit(job) for job in prepared]

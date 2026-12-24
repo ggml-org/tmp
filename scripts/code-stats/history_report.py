@@ -7,6 +7,7 @@ import csv
 import io
 import json
 import re
+import shutil
 import shlex
 import subprocess
 import sys
@@ -29,6 +30,9 @@ CSV_FIELDS = (*IDENTITY_FIELDS, *TRACKED_METRICS)
 SOURCE_SUFFIXES = {".c", ".C", ".cc", ".cpp", ".cxx"}
 CALL_CACHE_VERSION = 1
 UNITY_BATCH_SIZE = 16
+CMAKE_FORMAT = "code-stats-cmake-v1"
+CMAKE_SOURCE_TOKEN = "@CODE_STATS_SOURCE@"
+CMAKE_BUILD_TOKEN = "@CODE_STATS_BUILD@"
 
 
 def git(repo, arguments, text=True):
@@ -161,6 +165,61 @@ def write_compile_commands(root, path, include_dirs, source_dirs, object_root):
     path.write_text(json.dumps(entries, indent=2) + "\n")
 
 
+def replace_cmake_tokens(value, source, build):
+    if isinstance(value, str):
+        return value.replace(CMAKE_SOURCE_TOKEN, str(source)).replace(CMAKE_BUILD_TOKEN, str(build))
+    if isinstance(value, list):
+        return [replace_cmake_tokens(item, source, build) for item in value]
+    if isinstance(value, dict):
+        return {
+            replace_cmake_tokens(key, source, build): replace_cmake_tokens(item, source, build)
+            for key, item in value.items()
+        }
+    return value
+
+
+def materialize_cmake_archive(archive, root, temporary):
+    if not archive.is_file():
+        raise ValueError(f"missing CMake artifact: {archive}")
+    destination = temporary / f"{root.name}-cmake-input"
+    destination.mkdir()
+    with tarfile.open(archive, "r:gz") as bundle:
+        members = bundle.getmembers()
+        total_size = 0
+        for member in members:
+            path = Path(member.name)
+            if path.is_absolute() or ".." in path.parts or not (member.isfile() or member.isdir()):
+                raise ValueError(f"unsafe CMake artifact member: {member.name}")
+            total_size += member.size
+            if total_size > 512 * 1024 * 1024:
+                raise ValueError("CMake artifact is too large")
+        bundle.extractall(destination, filter="data")
+    format_data = json.loads((destination / "format.json").read_text())
+    if format_data.get("format") != CMAKE_FORMAT:
+        raise ValueError("unsupported CMake artifact format")
+    build_source = destination / "build"
+    if not build_source.is_dir():
+        raise ValueError("CMake artifact has no build directory")
+    build_root = temporary / f"{root.name}-cmake-build"
+    shutil.copytree(build_source, build_root)
+    for path in build_root.rglob("*"):
+        if not path.is_file():
+            continue
+        data = path.read_bytes()
+        if CMAKE_SOURCE_TOKEN.encode() not in data and CMAKE_BUILD_TOKEN.encode() not in data:
+            continue
+        try:
+            text = data.decode()
+        except UnicodeDecodeError:
+            continue
+        path.write_text(replace_cmake_tokens(text, root.resolve(), build_root.resolve()))
+    entries = json.loads((destination / "compile_commands.json").read_text())
+    entries = replace_cmake_tokens(entries, root.resolve(), build_root.resolve())
+    output = temporary / f"{root.name}-compile-commands.json"
+    output.write_text(json.dumps(entries, indent=2) + "\n")
+    return output, build_root
+
+
 def tree_id(repo, sha, directory):
     completed = subprocess.run(
         ["git", "rev-parse", "--verify", f"{sha}:{directory}"],
@@ -173,7 +232,14 @@ def tree_id(repo, sha, directory):
 
 
 def call_scope_key(
-    repo, sha, include_dirs, call_source_dirs, libclang, scope_dirs=(), scope_files=()
+    repo,
+    sha,
+    include_dirs,
+    call_source_dirs,
+    libclang,
+    scope_dirs=(),
+    scope_files=(),
+    cmake=False,
 ):
     effective_include_dirs = include_dirs
     if not effective_include_dirs and tree_id(repo, sha, "include"):
@@ -186,6 +252,12 @@ def call_scope_key(
         | {"src"}
     )
     trees = tuple((directory, tree_id(repo, sha, directory)) for directory in directories)
+    cmake_trees = ()
+    if cmake:
+        cmake_trees = tuple(
+            (directory, tree_id(repo, sha, directory))
+            for directory in ("CMakeLists.txt", "CMakePresets.json", "cmake")
+        )
     return (
         CALL_CACHE_VERSION,
         libclang,
@@ -194,6 +266,7 @@ def call_scope_key(
         tuple(scope_dirs),
         tuple(scope_files),
         trees,
+        cmake_trees,
     )
 
 
@@ -209,6 +282,7 @@ class Analysis:
         scope_dirs=(),
         scope_files=(),
         call_jobs=1,
+        cmake_artifact_dir=None,
     ):
         self.repo = repo
         self.temporary = temporary
@@ -219,6 +293,9 @@ class Analysis:
         self.scope_dirs = scope_dirs
         self.scope_files = scope_files
         self.call_jobs = call_jobs
+        self.cmake_artifact_dir = (
+            Path(cmake_artifact_dir) if cmake_artifact_dir is not None else None
+        )
         self.cache = {}
         self.call_cache = {}
         self.call_cache_hits = 0
@@ -263,6 +340,7 @@ class Analysis:
             self.libclang,
             self.scope_dirs,
             self.scope_files,
+            cmake=self.cmake_artifact_dir is not None,
         )
         if key in self.call_cache:
             self.call_cache_hits += 1
@@ -270,14 +348,23 @@ class Analysis:
             call_snapshot = copy.deepcopy(cached_snapshot)
             call_metrics = dict(cached_metrics)
         else:
-            compile_commands = self.temporary / f"{sha}-compile-commands.json"
-            write_compile_commands(
-                root,
-                compile_commands,
-                self.include_dirs,
-                self.call_source_dirs,
-                self.temporary / "objects" / sha,
-            )
+            cmake_build_root = None
+            if self.cmake_artifact_dir is not None:
+                role = "head" if entry["role"] == "pr-head" else "base"
+                compile_commands, cmake_build_root = materialize_cmake_archive(
+                    self.cmake_artifact_dir / f"code-stats-cmake-{role}.tar.gz",
+                    root,
+                    self.temporary,
+                )
+            else:
+                compile_commands = self.temporary / f"{sha}-compile-commands.json"
+                write_compile_commands(
+                    root,
+                    compile_commands,
+                    self.include_dirs,
+                    self.call_source_dirs,
+                    self.temporary / "objects" / sha,
+                )
             call_snapshot = analyze_calls.create_call_snapshot(
                 root,
                 compile_commands,
@@ -285,6 +372,8 @@ class Analysis:
                 scope_dirs=self.scope_dirs,
                 scope_files=self.scope_files,
                 jobs=self.call_jobs,
+                cmake_build_root=cmake_build_root,
+                trusted_compiler=self.cmake_artifact_dir is not None,
             )
             call_metrics = analyze_files.graph_metrics(call_snapshot["graph"], detailed=False)
             self.call_cache[key] = (copy.deepcopy(call_snapshot), dict(call_metrics))
@@ -311,6 +400,7 @@ def analyze_call_worker(
     scope_dirs,
     scope_files,
     call_jobs,
+    cmake_artifact_dir,
     entry,
 ):
     worker_root = Path(temporary) / "workers" / entry["sha"]
@@ -325,6 +415,7 @@ def analyze_call_worker(
         scope_dirs=scope_dirs,
         scope_files=scope_files,
         call_jobs=call_jobs,
+        cmake_artifact_dir=cmake_artifact_dir,
     )
     return analysis.analyze(entry)
 
@@ -342,6 +433,7 @@ def analyze_entries(analysis, entries, jobs):
             analysis.libclang,
             analysis.scope_dirs,
             analysis.scope_files,
+            cmake=analysis.cmake_artifact_dir is not None,
         )
         for entry in entries
     ]
@@ -363,6 +455,7 @@ def analyze_entries(analysis, entries, jobs):
                 analysis.scope_dirs,
                 analysis.scope_files,
                 analysis.call_jobs,
+                analysis.cmake_artifact_dir,
                 entry,
             )
             for key, entry in unique.items()
@@ -502,6 +595,7 @@ def parse_args(argv):
     parser.add_argument("--call-source-dir", action="append", default=[])
     parser.add_argument("--jobs", type=int, default=1)
     parser.add_argument("--call-jobs", type=int, default=1)
+    parser.add_argument("--cmake-artifact-dir", type=Path)
     parser.add_argument("--target-name", default="project")
     parser.add_argument("--artifact-base-url", default="")
     parser.add_argument("--run-url", default="")
@@ -517,6 +611,8 @@ def main(argv=None):
             raise ValueError("--calls requires --libclang")
         if args.libclang and not args.calls:
             raise ValueError("--libclang requires --calls")
+        if args.cmake_artifact_dir and not args.calls:
+            raise ValueError("--cmake-artifact-dir requires --calls")
         if not 1 <= args.jobs <= 16:
             raise ValueError("--jobs must be between 1 and 16")
         if not 1 <= args.call_jobs <= 32:
@@ -537,6 +633,7 @@ def main(argv=None):
                 scope_dirs=args.scope_dir,
                 scope_files=args.scope_file,
                 call_jobs=args.call_jobs,
+                cmake_artifact_dir=args.cmake_artifact_dir,
             )
             records = analyze_entries(analysis, metadata["entries"], args.jobs)
             public = [public_record(record) for record in records]
@@ -563,7 +660,7 @@ def main(argv=None):
         state_word = "state" if len(records) == 1 else "states"
         print(f"Analyzed {len(records)} {state_word} (merge-base and PR head); report: {args.output_dir / 'report.md'}")
         return 0
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError, tarfile.TarError) as error:
         print(f"history_report: {error}", file=sys.stderr)
         return 2
 

@@ -5,6 +5,7 @@ on:
     types: [opened, synchronize, reopened]
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -51,6 +52,42 @@ jobs:
           echo "base_sha=${BASE_SHA}" >> "$GITHUB_ENV"
           echo "head_sha=${HEAD_SHA}" >> "$GITHUB_ENV"
 
+      - id: compile_run
+        name: Resolve CMake compile run
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        with:
+          script: |
+            const deadline = Date.now() + 15 * 60 * 1000;
+            while (Date.now() < deadline) {
+              const { data } = await github.rest.actions.listWorkflowRunsForRepo({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                workflow_id: 'code-stats-compile.yml',
+                event: 'pull_request',
+                head_sha: context.payload.pull_request.head.sha,
+                per_page: 10,
+              });
+              const run = data.workflow_runs[0];
+              if (run && run.conclusion === 'success') {
+                core.setOutput('run_id', String(run.id));
+                return;
+              }
+              if (run && ['failure', 'cancelled', 'timed_out'].includes(run.conclusion)) {
+                core.setFailed(`CMake compile run ${run.id} ${run.conclusion}: ${run.html_url}`);
+                return;
+              }
+              await new Promise(resolve => setTimeout(resolve, 10000));
+            }
+            core.setFailed('Timed out waiting for code-stats-compile');
+
+      - name: Download CMake inputs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: code-stats-cmake-input
+          run-id: ${{ steps.compile_run.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/code-stats-cmake-input
+
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
@@ -80,6 +117,7 @@ jobs:
             --scope-file include/llama.h \
             --calls \
             --call-source-dir src \
+            --cmake-artifact-dir "${RUNNER_TEMP}/code-stats-cmake-input" \
             --libclang "$libclang" \
             --jobs "${{ vars.CODE_STATS_JOBS || 1 }}" \
             --call-jobs "${{ vars.CODE_STATS_CALL_JOBS || 16 }}" \

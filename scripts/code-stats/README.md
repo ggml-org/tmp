@@ -12,6 +12,12 @@ CI reuses call graphs when the base and head have identical relevant Git trees. 
 
 Model sources are grouped into batches of 16 unity translation units to avoid reparsing the same large headers independently for every model file. Included source locations are preserved for call-graph extraction.
 
+## CMake compile inputs
+
+The `code-stats-compile` workflow runs on `pull_request` with a read-only token and no secrets. It configures both the merge-base and PR head, then uploads versioned artifacts containing normalized compile commands and CMake-generated build files. The trusted `pull_request_target` compute workflow waits for the matching successful compile run, safely extracts the artifacts, relocates paths, and analyzes them with a fixed trusted compiler. CMake Unity entries are included explicitly while source locations remain scoped to the requested target.
+
+The manual compile-command generator remains available for local analyzer tests and fallback use; CI compute requires the CMake artifact directory.
+
 ## Idea
 
 An implementation has structure: files include files, functions call functions, and components reference types and symbols. Represent that structure as a **directed graph**, then compare graphs before and after a change.

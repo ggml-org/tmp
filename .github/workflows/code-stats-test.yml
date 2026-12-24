@@ -4,7 +4,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
-    branches: [gg/code-stats-libllama, master]
+    branches: [gg/code-stats-hf, master]
 
 permissions:
   contents: read
