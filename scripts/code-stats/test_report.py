@@ -104,7 +104,7 @@ class CompactReportTest(unittest.TestCase):
                 self.assertEqual(len(list(reader)), 2)
             report_text = (output / "report.md").read_text()
             self.assertIn("## Code stats", report_text)
-            self.assertIn("| Target | N(files) | C(files) | C(calls) | C/N |", report_text)
+            self.assertIn("| Target | C(files) | C(files)/N | C(calls) | C(calls)/N |", report_text)
             self.assertIn("| `libllama` |", report_text)
             self.assertIn(report.BEGIN, report_text)
             self.assertIn(report.END, report_text)
@@ -164,7 +164,7 @@ class CompactReportTest(unittest.TestCase):
                 self.assertEqual(reader.fieldnames, list(report.TARGET_CSV_FIELDS))
                 self.assertEqual(len(list(reader)), 8)
             report_text = (output / "report.md").read_text()
-            self.assertIn("| Target | N(files) | C(files) | C(calls) | C/N |", report_text)
+            self.assertIn("| Target | C(files) | C(files)/N | C(calls) | C(calls)/N |", report_text)
             for name in ("libggml-base", "libllama", "libcommon", "tools/server"):
                 self.assertEqual(report_text.count(f"| `{name}` |"), 1)
             self.assertNotIn("## Code stats:", report_text)
@@ -180,6 +180,7 @@ class CompactReportTest(unittest.TestCase):
                     "committed_at": "2026-01-01T00:00:00Z",
                     "subject": "base",
                     "file_nodes": 2,
+                    "call_nodes": 2,
                     "file_cyclomatic_complexity": 1,
                     "function_cyclomatic_complexity": 2,
                 },
@@ -189,6 +190,7 @@ class CompactReportTest(unittest.TestCase):
                     "committed_at": "2026-01-02T00:00:00Z",
                     "subject": "head",
                     "file_nodes": 4,
+                    "call_nodes": 4,
                     "file_cyclomatic_complexity": 3,
                     "function_cyclomatic_complexity": 8,
                 },
@@ -205,8 +207,8 @@ class CompactReportTest(unittest.TestCase):
                 target="demo",
             )
             text = output.read_text()
-            self.assertIn("| Target | N(files) | C(files) | C(calls) | C/N |", text)
-            self.assertIn("| `demo` | 2 → 4 (+2) | 1 → 3 (+2) | 2 → 8 (+6) | 1.00 → 2.00 (+1.00) |", text)
+            self.assertIn("| Target | C(files) | C(files)/N | C(calls) | C(calls)/N |", text)
+            self.assertIn("| `demo` | 1 → 3 (+2) | 0.50 → 0.75 (+0.25) | 2 → 8 (+6) | 1.00 → 2.00 (+1.00) |", text)
 
     @unittest.skipUnless(os.environ.get("ANALYZE_LIBCLANG"), "set ANALYZE_LIBCLANG to run call graph tests")
     def test_function_cyclomatic_report(self):
@@ -248,7 +250,7 @@ class CompactReportTest(unittest.TestCase):
             self.assertEqual(head_metrics["file_cyclomatic_complexity"], 2)
             self.assertEqual(head_metrics["function_cyclomatic_complexity"], 2)
             report_text = (output / "report.md").read_text()
-            self.assertIn("| Target | N(files) | C(files) | C(calls) | C/N |", report_text)
+            self.assertIn("| Target | C(files) | C(files)/N | C(calls) | C(calls)/N |", report_text)
             self.assertNotIn("Function cyclomatic[^function-cyclomatic]", report_text)
             self.assertIn("1 → 2 (+1)", report_text)
             self.assertNotIn("plot.png", report_text)

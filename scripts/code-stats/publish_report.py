@@ -53,6 +53,12 @@ def clean_target_entries(entries, data):
         item[report.FILE_NODES_FIELD] = validated_number(
             file_nodes, report.FILE_NODES_FIELD, allow_none=True
         )
+        call_nodes = entry.get(report.CALL_NODES_FIELD)
+        if call_nodes is None and isinstance(entry.get("call_metrics"), dict):
+            call_nodes = entry["call_metrics"].get("nodes")
+        item[report.CALL_NODES_FIELD] = validated_number(
+            call_nodes, report.CALL_NODES_FIELD, allow_none=True
+        )
         cleaned.append(item)
     head = cleaned[-1]
     if head["role"] != "pr-head" or head["sha"] != data["head"]:
@@ -161,6 +167,12 @@ def clean_data(data, head_sha=None, base_sha=None):
             file_nodes = entry["metrics"].get("nodes")
         cleaned[report.FILE_NODES_FIELD] = validated_number(
             file_nodes, report.FILE_NODES_FIELD, allow_none=True
+        )
+        call_nodes = entry.get(report.CALL_NODES_FIELD)
+        if call_nodes is None and isinstance(entry.get("call_metrics"), dict):
+            call_nodes = entry["call_metrics"].get("nodes")
+        cleaned[report.CALL_NODES_FIELD] = validated_number(
+            call_nodes, report.CALL_NODES_FIELD, allow_none=True
         )
         clean_entries.append(cleaned)
     head = clean_entries[-1]
