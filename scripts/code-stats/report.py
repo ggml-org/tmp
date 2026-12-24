@@ -183,18 +183,22 @@ def replace_cmake_tokens(value, source, build):
 
 
 def generate_ui_header(root, build_root):
-    template = root / "tools/ui/ui.h.in"
-    output = build_root / "tools/ui/ui.h"
-    if not template.is_file() or output.exists():
+    for relative in ("tools/ui/ui.h.in", "ui/apps/chat/ui.h.in"):
+        template = root / relative
+        output = build_root / Path(relative).with_suffix("")
+        if not template.is_file():
+            continue
+        if output.exists():
+            return
+        text = template.read_text()
+        text = text.replace(
+            "#cmakedefine LLAMA_UI_HAS_ASSETS 1",
+            "/* #undef LLAMA_UI_HAS_ASSETS */",
+        )
+        text = text.replace("@N_ASSETS@", "0").replace("@USE_GZIP@", "false")
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(text)
         return
-    text = template.read_text()
-    text = text.replace(
-        "#cmakedefine LLAMA_UI_HAS_ASSETS 1",
-        "/* #undef LLAMA_UI_HAS_ASSETS */",
-    )
-    text = text.replace("@N_ASSETS@", "0").replace("@USE_GZIP@", "false")
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(text)
 
 
 def materialize_cmake_archive(archive, root, temporary):
