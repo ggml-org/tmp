@@ -1,4 +1,4 @@
-# Architectural quality, minimally
+# Code stats, minimally
 
 The current CI report targets `libllama`: `src/` and `include/llama.h` are in the file graph, and `src/` is in the function graph. Use `--scope-dir` and `--scope-file` to select the same target when running the analyzer locally.
 
@@ -28,7 +28,7 @@ Tree-sitter call resolution is syntactic rather than semantic. Unqualified calls
 
 An implementation has structure: files include files, functions call functions, and components reference types and symbols. Represent that structure as a **directed graph**, then compare graphs before and after a change.
 
-The goal is to review **complexity, structural integrity, and architectural quality**: unnecessary coupling, cycles, broad transitive impact, and unclear ownership. This is not a measure of correctness, performance, or beauty.
+The goal is to review **code stats**: complexity, structural changes, unnecessary coupling, cycles, broad transitive impact, and unclear ownership. This is not a measure of correctness, performance, or beauty.
 
 Use this loop:
 
@@ -44,7 +44,7 @@ There is deliberately **no composite score**. Feature growth can legitimately ad
 | Graph | Meaning | Cost |
 | --- | --- | --- |
 | `files` | Internal C/C++ include dependencies | Fast; use on every PR |
-| `calls` | Direct calls between defined project functions | Slower; requires libclang and a compilation database |
+| `calls` | Direct calls between defined project functions | Slower; requires a compilation database and Tree-sitter or libclang |
 | Active includes, symbols/types | Other compiler-derived views | Future extractors can reuse the same metrics |
 
 ## Tracked metrics
