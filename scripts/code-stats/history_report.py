@@ -180,6 +180,21 @@ def replace_cmake_tokens(value, source, build):
     return value
 
 
+def generate_ui_header(root, build_root):
+    template = root / "tools/ui/ui.h.in"
+    output = build_root / "tools/ui/ui.h"
+    if not template.is_file() or output.exists():
+        return
+    text = template.read_text()
+    text = text.replace(
+        "#cmakedefine LLAMA_UI_HAS_ASSETS 1",
+        "/* #undef LLAMA_UI_HAS_ASSETS */",
+    )
+    text = text.replace("@N_ASSETS@", "0").replace("@USE_GZIP@", "false")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(text)
+
+
 def materialize_cmake_archive(archive, root, temporary):
     if not archive.is_file():
         raise ValueError(f"missing CMake artifact: {archive}")
@@ -215,6 +230,7 @@ def materialize_cmake_archive(archive, root, temporary):
         except UnicodeDecodeError:
             continue
         path.write_text(replace_cmake_tokens(text, root.absolute(), build_root.absolute()))
+    generate_ui_header(root, build_root)
     entries = json.loads((destination / "compile_commands.json").read_text())
     entries = replace_cmake_tokens(entries, root.absolute(), build_root.absolute())
     output = temporary / f"{root.name}-compile-commands.json"
