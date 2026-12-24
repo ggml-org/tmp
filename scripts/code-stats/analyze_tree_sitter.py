@@ -236,6 +236,8 @@ def create_call_snapshot(
         f"code-stats: tree-sitter functions={len(functions)} raw_calls={len(raw_calls)} resolved_edges={len(calls)}",
         flush=True,
     )
+    print(f"code-stats: tree-sitter function sample={list(functions)[:30]}", flush=True)
+    print(f"code-stats: tree-sitter call sample={raw_calls[:30]}", flush=True)
     return {
         "version": 1,
         "kind": "calls",
