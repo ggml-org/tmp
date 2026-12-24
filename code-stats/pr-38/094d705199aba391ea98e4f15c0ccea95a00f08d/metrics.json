@@ -1,0 +1,24 @@
+{
+  "base": "38844221227396d2651bc17bb5c1515f912b25e7",
+  "entries": [
+    {
+      "committed_at": "2026-11-10T09:57:35+02:00",
+      "file_cyclomatic_complexity": 211,
+      "function_cyclomatic_complexity": 7988,
+      "role": "merge-base",
+      "sha": "45c8ea837489be1304500dd1d298f2a671c985d4",
+      "subject": "common/json-schema : fix allOf with plain types (e.g. integer) generating an empty object grammar (#31834)"
+    },
+    {
+      "committed_at": "2026-12-24T11:44:10+02:00",
+      "file_cyclomatic_complexity": 211,
+      "function_cyclomatic_complexity": 7988,
+      "role": "pr-head",
+      "sha": "094d705199aba391ea98e4f15c0ccea95a00f08d",
+      "subject": "ci : retrigger compile run resolver"
+    }
+  ],
+  "head": "094d705199aba391ea98e4f15c0ccea95a00f08d",
+  "merge_base": "45c8ea837489be1304500dd1d298f2a671c985d4",
+  "schema_version": 3
+}

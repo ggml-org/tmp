@@ -1,0 +1,3 @@
+role,sha,committed_at,subject,file_cyclomatic_complexity,function_cyclomatic_complexity
+merge-base,45c8ea837489be1304500dd1d298f2a671c985d4,2026-11-10T09:57:35+02:00,common/json-schema : fix allOf with plain types (e.g. integer) generating an empty object grammar (#31834),211,7988
+pr-head,094d705199aba391ea98e4f15c0ccea95a00f08d,2026-12-24T11:44:10+02:00,ci : retrigger compile run resolver,211,7988
