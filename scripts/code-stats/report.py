@@ -822,7 +822,7 @@ def main(argv=None):
             )
         return 0
     except (OSError, ValueError, KeyError, subprocess.SubprocessError, tarfile.TarError) as error:
-        print(f"history_report: {error}", file=sys.stderr)
+        print(f"report: {error}", file=sys.stderr)
         return 2
 
 

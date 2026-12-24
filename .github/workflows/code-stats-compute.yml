@@ -118,7 +118,7 @@ jobs:
           USE_LIBCLANG: ${{ vars.CODE_STATS_USE_LIBCLANG || 0 }}
         run: |
           command=(
-            python3 ../trusted/scripts/code-stats/history_report.py .
+            python3 ../trusted/scripts/code-stats/report.py .
             --base "$base_sha"
             --head "$head_sha"
             --output-dir "${RUNNER_TEMP}/code-stats"

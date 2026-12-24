@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 import analyze_calls
-import history_report
+import report
 import prepare_cmake_artifact
 
 
@@ -37,7 +37,7 @@ class CMakeArtifactTest(unittest.TestCase):
             snapshot.mkdir()
             work = root / "work"
             work.mkdir()
-            output, build_root = history_report.materialize_cmake_archive(
+            output, build_root = report.materialize_cmake_archive(
                 archive, snapshot, work
             )
             materialized = json.loads(output.read_text())
@@ -65,7 +65,7 @@ class CMakeArtifactTest(unittest.TestCase):
             work = root / "work"
             work.mkdir()
             with self.assertRaises(ValueError):
-                history_report.materialize_cmake_archive(archive, snapshot, work)
+                report.materialize_cmake_archive(archive, snapshot, work)
 
     def test_cmake_unity_scope_and_argument_validation(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -93,7 +93,7 @@ class CMakeArtifactTest(unittest.TestCase):
                 "#cmakedefine LLAMA_UI_HAS_ASSETS 1\n"
                 "const std::array<int, @N_ASSETS@> & assets();\n"
             )
-            history_report.generate_ui_header(root, build)
+            report.generate_ui_header(root, build)
             generated = (build / "tools/ui/ui.h").read_text()
             self.assertIn("/* #undef LLAMA_UI_HAS_ASSETS */", generated)
             self.assertIn("std::array<int, 0>", generated)

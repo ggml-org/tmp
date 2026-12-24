@@ -7,7 +7,7 @@ import re
 import sys
 from pathlib import Path
 
-import history_report
+import report
 
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 ROLES = {"master", "merge-base", "master+merge-base", "pr-head"}
@@ -28,7 +28,7 @@ def clean_identity(entry):
         raise ValueError("invalid entry subject")
     if not isinstance(entry.get("committed_at"), str):
         raise ValueError("invalid entry date")
-    return {key: entry[key] for key in history_report.IDENTITY_FIELDS}
+    return {key: entry[key] for key in report.IDENTITY_FIELDS}
 
 
 def clean_target_entries(entries, data):
@@ -39,7 +39,7 @@ def clean_target_entries(entries, data):
         if not isinstance(entry, dict):
             raise ValueError("invalid target entry")
         item = clean_identity(entry)
-        for metric in history_report.TRACKED_METRICS:
+        for metric in report.TRACKED_METRICS:
             if metric not in entry:
                 raise ValueError(f"missing metric: {metric}")
             item[metric] = validated_number(
@@ -75,7 +75,7 @@ def clean_multi_target_data(data):
     for target in targets:
         if not isinstance(target, dict) or set(target) != {"name", "entries"}:
             raise ValueError("invalid target artifact")
-        name = history_report.validate_target_name(target.get("name"))
+        name = report.validate_target_name(target.get("name"))
         if name in names:
             raise ValueError(f"duplicate target: {name}")
         names.add(name)
@@ -84,7 +84,7 @@ def clean_multi_target_data(data):
             "entries": clean_target_entries(target.get("entries"), data),
         })
     return {
-        "schema_version": history_report.TARGET_SCHEMA_VERSION,
+        "schema_version": report.TARGET_SCHEMA_VERSION,
         "base": data["base"],
         "head": data["head"],
         "merge_base": data["merge_base"],
@@ -108,12 +108,12 @@ def clean_data(data, head_sha=None, base_sha=None):
     entries = data.get("entries")
     if version < 3:
         if not isinstance(data.get("commits"), int) or not 1 <= data["commits"] <= 100:
-            raise ValueError("invalid history count")
+            raise ValueError("invalid commit count")
         if not isinstance(entries, list) or not 1 <= len(entries) <= 102:
             raise ValueError("invalid entries")
     else:
         if "commits" in data:
-            raise ValueError("history count is not tracked")
+            raise ValueError("commit count is not tracked")
         if not isinstance(entries, list) or not 1 <= len(entries) <= 2:
             raise ValueError("compact artifact must contain at most two entries")
     clean_entries = []
@@ -136,7 +136,7 @@ def clean_data(data, head_sha=None, base_sha=None):
                 allow_none=True,
             )
         else:
-            for metric in history_report.TRACKED_METRICS:
+            for metric in report.TRACKED_METRICS:
                 if metric not in entry:
                     raise ValueError(f"missing metric: {metric}")
             file_value = validated_number(
@@ -175,7 +175,7 @@ def clean_data(data, head_sha=None, base_sha=None):
     elif head["sha"] != data["merge_base"]:
         raise ValueError("single compact entry must be both merge-base and PR head")
     return {
-        "schema_version": history_report.SCHEMA_VERSION,
+        "schema_version": report.SCHEMA_VERSION,
         "base": data["base"],
         "head": data["head"],
         "merge_base": data["merge_base"],
@@ -198,7 +198,7 @@ def validate(args):
     data = load_validated(args.input_dir, args.head_sha, args.base_sha)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     args.output_dir.joinpath("metrics.json").write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
-    history_report.write_csv(args.output_dir / "metrics.csv", data.get("entries"), data.get("targets"))
+    report.write_csv(args.output_dir / "metrics.csv", data.get("entries"), data.get("targets"))
 
 
 def body(args):
@@ -210,7 +210,7 @@ def body(args):
         "head": data["head"],
         "merge_base": data["merge_base"],
     }
-    history_report.write_report(
+    report.write_report(
         args.output,
         metadata,
         data.get("entries", []),

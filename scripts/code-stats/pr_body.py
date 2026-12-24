@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from history_report import BEGIN, END
+from report import BEGIN, END
 
 
 def replace_block(body, fragment):

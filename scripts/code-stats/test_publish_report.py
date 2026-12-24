@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import history_report
+import report
 import pr_body
 import publish_report
 
@@ -71,7 +71,7 @@ class PublishReportTest(unittest.TestCase):
         self.assertEqual(data["schema_version"], 3)
         self.assertNotIn("commits", data)
         self.assertLessEqual(len(data["entries"]), 2)
-        expected = set(history_report.CSV_FIELDS)
+        expected = set(report.CSV_FIELDS)
         for entry in data["entries"]:
             self.assertEqual(set(entry), expected)
 
@@ -95,7 +95,7 @@ class PublishReportTest(unittest.TestCase):
             self.assertIsNone(data["entries"][-1]["function_cyclomatic_complexity"])
             with (output / "metrics.csv").open() as handle:
                 reader = csv.DictReader(handle)
-                self.assertEqual(reader.fieldnames, list(history_report.CSV_FIELDS))
+                self.assertEqual(reader.fieldnames, list(report.CSV_FIELDS))
                 self.assertEqual(len(list(reader)), 2)
             fragment = root / "fragment.md"
             result = publish_report.main([
@@ -107,29 +107,29 @@ class PublishReportTest(unittest.TestCase):
                 "--target-name", "libllama",
             ])
             self.assertEqual(result, 0)
-            report = fragment.read_text()
-            self.assertIn("## Code stats", report)
-            self.assertIn("| Target | Files | Calls |", report)
-            self.assertIn("| `libllama` |", report)
-            self.assertIn(history_report.BEGIN, report)
-            self.assertNotIn("| Merge-base → PR head |", report)
-            self.assertNotIn("File cyclomatic[^file-cyclomatic]", report)
-            self.assertNotIn("Function cyclomatic[^function-cyclomatic]", report)
-            self.assertNotIn("https://example.invalid/docs/metrics.md#file-cyclomatic-complexity", report)
-            self.assertNotIn("https://example.invalid/docs/metrics.md#function-cyclomatic-complexity", report)
-            self.assertIn("https://raw.example/artifact/metrics.csv", report)
-            self.assertIn("https://raw.example/artifact/metrics.json", report)
-            self.assertNotIn("Latest master", report)
-            self.assertNotIn("| State | Commit |", report)
-            self.assertNotIn("<details>", report)
-            self.assertNotIn("plot.png", report)
-            self.assertNotIn("Mean impact", report)
-            self.assertNotIn("| LOC |", report)
+            report_text = fragment.read_text()
+            self.assertIn("## Code stats", report_text)
+            self.assertIn("| Target | Files | Calls |", report_text)
+            self.assertIn("| `libllama` |", report_text)
+            self.assertIn(report.BEGIN, report_text)
+            self.assertNotIn("| Merge-base → PR head |", report_text)
+            self.assertNotIn("File cyclomatic[^file-cyclomatic]", report_text)
+            self.assertNotIn("Function cyclomatic[^function-cyclomatic]", report_text)
+            self.assertNotIn("https://example.invalid/docs/metrics.md#file-cyclomatic-complexity", report_text)
+            self.assertNotIn("https://example.invalid/docs/metrics.md#function-cyclomatic-complexity", report_text)
+            self.assertIn("https://raw.example/artifact/metrics.csv", report_text)
+            self.assertIn("https://raw.example/artifact/metrics.json", report_text)
+            self.assertNotIn("Latest master", report_text)
+            self.assertNotIn("| State | Commit |", report_text)
+            self.assertNotIn("<details>", report_text)
+            self.assertNotIn("plot.png", report_text)
+            self.assertNotIn("Mean impact", report_text)
+            self.assertNotIn("| LOC |", report_text)
 
     def test_multi_target_schema_and_body(self):
         compact = publish_report.clean_data(schema_two_data())
         data = {
-            "schema_version": history_report.TARGET_SCHEMA_VERSION,
+            "schema_version": report.TARGET_SCHEMA_VERSION,
             "base": FIRST,
             "head": SECOND,
             "merge_base": FIRST,
@@ -139,7 +139,7 @@ class PublishReportTest(unittest.TestCase):
             ],
         }
         cleaned = publish_report.clean_data(data)
-        self.assertEqual(cleaned["schema_version"], history_report.TARGET_SCHEMA_VERSION)
+        self.assertEqual(cleaned["schema_version"], report.TARGET_SCHEMA_VERSION)
         self.assertEqual([target["name"] for target in cleaned["targets"]], ["libggml-base", "libllama"])
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -154,7 +154,7 @@ class PublishReportTest(unittest.TestCase):
             self.assertEqual(result, 0)
             with (output / "metrics.csv").open() as handle:
                 reader = csv.DictReader(handle)
-                self.assertEqual(reader.fieldnames, list(history_report.TARGET_CSV_FIELDS))
+                self.assertEqual(reader.fieldnames, list(report.TARGET_CSV_FIELDS))
                 rows = list(reader)
                 self.assertEqual(len(rows), 4)
                 self.assertEqual([row["target"] for row in rows], ["libggml-base"] * 2 + ["libllama"] * 2)
@@ -166,24 +166,24 @@ class PublishReportTest(unittest.TestCase):
                 "--commit-url", "https://example.invalid/commit/{commit}",
             ])
             self.assertEqual(result, 0)
-            report = fragment.read_text()
-            self.assertIn("## Code stats", report)
-            self.assertIn("| Target | Files | Calls |", report)
-            self.assertEqual(report.count("| `libggml-base` |"), 1)
-            self.assertEqual(report.count("| `libllama` |"), 1)
-            self.assertNotIn("## Code stats:", report)
+            report_text = fragment.read_text()
+            self.assertIn("## Code stats", report_text)
+            self.assertIn("| Target | Files | Calls |", report_text)
+            self.assertEqual(report_text.count("| `libggml-base` |"), 1)
+            self.assertEqual(report_text.count("| `libllama` |"), 1)
+            self.assertNotIn("## Code stats:", report_text)
 
     def test_compact_schema_and_migration(self):
         data = schema_two_data()
-        history = {
+        legacy_entry = {
             "role": "master",
             "sha": THIRD,
             "committed_at": "2025-12-31T00:00:00Z",
-            "subject": "old history",
+            "subject": "legacy entry",
             "file_cyclomatic_complexity": 9,
             "function_cyclomatic_complexity": 10,
         }
-        data["entries"].insert(0, history)
+        data["entries"].insert(0, legacy_entry)
         data["commits"] = 2
         cleaned = publish_report.clean_data(data)
         self.assert_compact_schema(cleaned)
@@ -205,7 +205,7 @@ class PublishReportTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             publish_report.clean_data(compact)
         del compact["commits"]
-        compact["entries"].insert(0, history)
+        compact["entries"].insert(0, legacy_entry)
         with self.assertRaises(ValueError):
             publish_report.clean_data(compact)
         equal = schema_two_data()
@@ -240,18 +240,18 @@ class PublishReportTest(unittest.TestCase):
                 publish_report.load_validated(source, SECOND, FIRST)
 
     def test_pr_body_replacement_preserves_other_text(self):
-        fragment = f"{history_report.BEGIN}\nnew stats\n{history_report.END}\n"
+        fragment = f"{report.BEGIN}\nnew stats\n{report.END}\n"
         appended = pr_body.replace_block("Title\n\nOriginal text", fragment)
         self.assertTrue(appended.startswith("Title\n\nOriginal text"))
         self.assertIn("new stats", appended)
-        original = f"Title\n{history_report.BEGIN}\nold stats\n{history_report.END}\nFooter"
+        original = f"Title\n{report.BEGIN}\nold stats\n{report.END}\nFooter"
         replaced = pr_body.replace_block(original, fragment)
         self.assertTrue(replaced.startswith("Title\n"))
         self.assertTrue(replaced.endswith("Footer"))
         self.assertIn("new stats", replaced)
         self.assertNotIn("old stats", replaced)
         with self.assertRaises(ValueError):
-            pr_body.replace_block(f"{history_report.BEGIN}\nunterminated", fragment)
+            pr_body.replace_block(f"{report.BEGIN}\nunterminated", fragment)
         with self.assertRaises(ValueError):
             pr_body.replace_block(fragment + fragment, fragment)
 

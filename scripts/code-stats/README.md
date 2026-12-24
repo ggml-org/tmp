@@ -22,7 +22,7 @@ Call analysis uses Tree-sitter with `clang -E` by default. Use `--libclang /path
 Run the same multi-target report with:
 
 ```sh
-python3 scripts/code-stats/history_report.py . \
+python3 scripts/code-stats/report.py . \
   --base <base-sha> --head <head-sha> \
   --output-dir /tmp/code-stats \
   --targets scripts/code-stats/targets.json

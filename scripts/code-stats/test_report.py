@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import history_report
+import report
 
 
 class CompactReportTest(unittest.TestCase):
@@ -34,7 +34,7 @@ class CompactReportTest(unittest.TestCase):
     def assert_compact_schema(self, data):
         self.assertEqual(data["schema_version"], 3)
         self.assertNotIn("commits", data)
-        expected = set(history_report.CSV_FIELDS)
+        expected = set(report.CSV_FIELDS)
         for entry in data["entries"]:
             self.assertEqual(set(entry), expected)
 
@@ -45,14 +45,14 @@ class CompactReportTest(unittest.TestCase):
                 {"name": "one", "scope_dirs": ["src"]},
                 {"name": "two", "include_dirs": [], "scope_files": ["include/a.h"]},
             ]))
-            targets = history_report.load_targets(path)
+            targets = report.load_targets(path)
             self.assertEqual([target["name"] for target in targets], ["one", "two"])
             self.assertIsNone(targets[0]["include_dirs"])
             self.assertEqual(targets[0]["call_source_dirs"], ["src"])
             self.assertEqual(targets[1]["include_dirs"], [])
             path.write_text(json.dumps([{"name": "one"}, {"name": "one"}]))
             with self.assertRaises(ValueError):
-                history_report.load_targets(path)
+                report.load_targets(path)
 
     def test_merge_base_and_pr_report(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -71,7 +71,7 @@ class CompactReportTest(unittest.TestCase):
             self.write(repo, "src/c.cpp", '#include "b.h"\n#include "c.h"\nint c() { return 3; }\n')
             head = self.commit(repo, "add c and a header cycle")
             output = root / "output"
-            result = history_report.main([
+            result = report.main([
                 str(repo),
                 "--base", base,
                 "--head", head,
@@ -100,27 +100,27 @@ class CompactReportTest(unittest.TestCase):
             self.assertIsNone(metrics["function_cyclomatic_complexity"])
             with (output / "metrics.csv").open() as handle:
                 reader = csv.DictReader(handle)
-                self.assertEqual(reader.fieldnames, list(history_report.CSV_FIELDS))
+                self.assertEqual(reader.fieldnames, list(report.CSV_FIELDS))
                 self.assertEqual(len(list(reader)), 2)
-            report = (output / "report.md").read_text()
-            self.assertIn("## Code stats", report)
-            self.assertIn("| Target | Files | Calls |", report)
-            self.assertIn("| `libllama` |", report)
-            self.assertIn(history_report.BEGIN, report)
-            self.assertIn(history_report.END, report)
-            self.assertNotIn("| Merge-base → PR head |", report)
-            self.assertNotIn("File cyclomatic[^file-cyclomatic]", report)
-            self.assertNotIn("Function cyclomatic[^function-cyclomatic]", report)
-            self.assertNotIn("https://example.invalid/docs/metrics.md#file-cyclomatic-complexity", report)
-            self.assertNotIn("https://example.invalid/docs/metrics.md#function-cyclomatic-complexity", report)
-            self.assertIn("https://example.invalid/artifacts/metrics.csv", report)
-            self.assertIn("https://example.invalid/artifacts/metrics.json", report)
-            self.assertNotIn("Latest master", report)
-            self.assertNotIn("| State | Commit |", report)
-            self.assertNotIn("<details>", report)
-            self.assertNotIn("plot.png", report)
-            self.assertNotIn("Mean impact", report)
-            self.assertNotIn("| LOC |", report)
+            report_text = (output / "report.md").read_text()
+            self.assertIn("## Code stats", report_text)
+            self.assertIn("| Target | Files | Calls |", report_text)
+            self.assertIn("| `libllama` |", report_text)
+            self.assertIn(report.BEGIN, report_text)
+            self.assertIn(report.END, report_text)
+            self.assertNotIn("| Merge-base → PR head |", report_text)
+            self.assertNotIn("File cyclomatic[^file-cyclomatic]", report_text)
+            self.assertNotIn("Function cyclomatic[^function-cyclomatic]", report_text)
+            self.assertNotIn("https://example.invalid/docs/metrics.md#file-cyclomatic-complexity", report_text)
+            self.assertNotIn("https://example.invalid/docs/metrics.md#function-cyclomatic-complexity", report_text)
+            self.assertIn("https://example.invalid/artifacts/metrics.csv", report_text)
+            self.assertIn("https://example.invalid/artifacts/metrics.json", report_text)
+            self.assertNotIn("Latest master", report_text)
+            self.assertNotIn("| State | Commit |", report_text)
+            self.assertNotIn("<details>", report_text)
+            self.assertNotIn("plot.png", report_text)
+            self.assertNotIn("Mean impact", report_text)
+            self.assertNotIn("| LOC |", report_text)
             self.assertFalse((output / "plot.png").exists())
 
     def test_multi_target_report(self):
@@ -147,13 +147,13 @@ class CompactReportTest(unittest.TestCase):
                 {"name": "tools/server", "include_dirs": [], "scope_dirs": ["tools/server"]},
             ]))
             output = root / "output"
-            result = history_report.main([
+            result = report.main([
                 str(repo), "--base", base, "--head", head, "--output-dir", str(output),
                 "--targets", str(config),
             ])
             self.assertEqual(result, 0)
             data = json.loads((output / "metrics.json").read_text())
-            self.assertEqual(data["schema_version"], history_report.TARGET_SCHEMA_VERSION)
+            self.assertEqual(data["schema_version"], report.TARGET_SCHEMA_VERSION)
             self.assertEqual(
                 [target["name"] for target in data["targets"]],
                 ["libggml-base", "libllama", "libcommon", "tools/server"],
@@ -161,13 +161,13 @@ class CompactReportTest(unittest.TestCase):
             self.assertEqual(data["targets"][1]["entries"][-1]["file_cyclomatic_complexity"], 2)
             with (output / "metrics.csv").open() as handle:
                 reader = csv.DictReader(handle)
-                self.assertEqual(reader.fieldnames, list(history_report.TARGET_CSV_FIELDS))
+                self.assertEqual(reader.fieldnames, list(report.TARGET_CSV_FIELDS))
                 self.assertEqual(len(list(reader)), 8)
-            report = (output / "report.md").read_text()
-            self.assertIn("| Target | Files | Calls |", report)
+            report_text = (output / "report.md").read_text()
+            self.assertIn("| Target | Files | Calls |", report_text)
             for name in ("libggml-base", "libllama", "libcommon", "tools/server"):
-                self.assertEqual(report.count(f"| `{name}` |"), 1)
-            self.assertNotIn("## Code stats:", report)
+                self.assertEqual(report_text.count(f"| `{name}` |"), 1)
+            self.assertNotIn("## Code stats:", report_text)
 
     @unittest.skipUnless(os.environ.get("ANALYZE_LIBCLANG"), "set ANALYZE_LIBCLANG to run call graph tests")
     def test_function_cyclomatic_report(self):
@@ -185,7 +185,7 @@ class CompactReportTest(unittest.TestCase):
             self.write(repo, "src/main.cpp", '#include "a.h"\n#include "b.h"\nint main() { return a() + b(); }\n')
             head = self.commit(repo, "add direct calls")
             output = root / "output"
-            result = history_report.main([
+            result = report.main([
                 str(repo),
                 "--base", base,
                 "--head", head,
@@ -208,11 +208,11 @@ class CompactReportTest(unittest.TestCase):
             self.assertEqual(base_metrics["function_cyclomatic_complexity"], 1)
             self.assertEqual(head_metrics["file_cyclomatic_complexity"], 2)
             self.assertEqual(head_metrics["function_cyclomatic_complexity"], 2)
-            report = (output / "report.md").read_text()
-            self.assertIn("| Target | Files | Calls |", report)
-            self.assertNotIn("Function cyclomatic[^function-cyclomatic]", report)
-            self.assertIn("1 → 2 (+1)", report)
-            self.assertNotIn("plot.png", report)
+            report_text = (output / "report.md").read_text()
+            self.assertIn("| Target | Files | Calls |", report_text)
+            self.assertNotIn("Function cyclomatic[^function-cyclomatic]", report_text)
+            self.assertIn("1 → 2 (+1)", report_text)
+            self.assertNotIn("plot.png", report_text)
             self.assertFalse((output / "plot.png").exists())
 
     def test_compile_commands_use_c_and_cpp_compilers(self):
@@ -223,7 +223,7 @@ class CompactReportTest(unittest.TestCase):
             self.write(root, "src/b.cpp", '#include "a.h"\nint b() { return 2; }\n')
             self.write(root, "src/upper.C", '#include "a.h"\nint upper() { return 3; }\n')
             output = root / "compile_commands.json"
-            history_report.write_compile_commands(
+            report.write_compile_commands(
                 root,
                 output,
                 ["include"],
@@ -250,7 +250,7 @@ class CompactReportTest(unittest.TestCase):
             second = self.commit(repo, "documentation only")
             work = root / "work"
             work.mkdir()
-            analysis = history_report.Analysis(
+            analysis = report.Analysis(
                 repo,
                 work,
                 ["include", "src"],
@@ -282,7 +282,7 @@ class CompactReportTest(unittest.TestCase):
             self.write(root, "src/models/a.cpp", "int a() { return 1; }\n")
             self.write(root, "src/models/b.cpp", "int b() { return 2; }\n")
             output = root / "compile_commands.json"
-            history_report.write_compile_commands(
+            report.write_compile_commands(
                 root,
                 output,
                 [],
@@ -303,7 +303,7 @@ class CompactReportTest(unittest.TestCase):
             self.write(root, "src/models/a.cpp", "static int same() { return 1; }\n")
             self.write(root, "src/models/b.cpp", "static int same() { return 2; }\n")
             output = root / "compile_commands.json"
-            history_report.write_compile_commands(
+            report.write_compile_commands(
                 root,
                 output,
                 [],
@@ -323,7 +323,7 @@ class CompactReportTest(unittest.TestCase):
                 '#define LLAMA_VERSION "@LLAMA_VERSION@"\n#define LLAMA_COMMIT "@LLAMA_BUILD_COMMIT@"\n',
             )
             output = root / "compile_commands.json"
-            history_report.write_compile_commands(
+            report.write_compile_commands(
                 root,
                 output,
                 [],
@@ -347,7 +347,7 @@ class CompactReportTest(unittest.TestCase):
             second = self.commit(repo, "change header")
             work = root / "work"
             work.mkdir()
-            analysis = history_report.Analysis(
+            analysis = report.Analysis(
                 repo,
                 work,
                 [],
@@ -376,23 +376,23 @@ class CompactReportTest(unittest.TestCase):
             self.git(repo, "init", "-b", "master")
             self.write(repo, "src/a.cpp", "int a() { return 1; }\n")
             head = self.commit(repo, "only commit")
-            metadata = history_report.collect_entries(repo, head, head)
+            metadata = report.collect_entries(repo, head, head)
             self.assertEqual(metadata["merge_base"], head)
             self.assertEqual(len(metadata["entries"]), 1)
             self.assertEqual(metadata["entries"][0]["role"], "pr-head")
             output = root / "output"
-            result = history_report.main([
+            result = report.main([
                 str(repo), "--base", head, "--head", head, "--output-dir", str(output),
             ])
             self.assertEqual(result, 0)
             data = json.loads((output / "metrics.json").read_text())
             self.assert_compact_schema(data)
             self.assertEqual(len(data["entries"]), 1)
-            report = (output / "report.md").read_text()
-            self.assertIn("1 → 1 (+0)", report)
+            report_text = (output / "report.md").read_text()
+            self.assertIn("1 → 1 (+0)", report_text)
             self.write(repo, "src/b.cpp", "int b() { return 2; }\n")
             descendant = self.commit(repo, "descendant of head")
-            ancestor = history_report.collect_entries(repo, descendant, head)
+            ancestor = report.collect_entries(repo, descendant, head)
             self.assertEqual(ancestor["merge_base"], head)
             self.assertEqual(len(ancestor["entries"]), 1)
             self.assertEqual(ancestor["entries"][0]["role"], "pr-head")
