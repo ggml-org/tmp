@@ -1,0 +1,9 @@
+target,role,sha,committed_at,subject,file_cyclomatic_complexity,function_cyclomatic_complexity
+libggml-base,merge-base,45c8ea837489be1304500dd1d298f2a671c985d4,2026-11-10T09:57:35+02:00,common/json-schema : fix allOf with plain types (e.g. integer) generating an empty object grammar (#31834),25,1137
+libggml-base,pr-head,d23a971665bb7d9f6eff022a0209fd28ae2ebc1c,2026-12-24T13:47:19+02:00,ci : retrigger generated UI analysis,25,1137
+libllama,merge-base,45c8ea837489be1304500dd1d298f2a671c985d4,2026-11-10T09:57:35+02:00,common/json-schema : fix allOf with plain types (e.g. integer) generating an empty object grammar (#31834),211,7659
+libllama,pr-head,d23a971665bb7d9f6eff022a0209fd28ae2ebc1c,2026-12-24T13:47:19+02:00,ci : retrigger generated UI analysis,211,7659
+libcommon,merge-base,45c8ea837489be1304500dd1d298f2a671c985d4,2026-11-10T09:57:35+02:00,common/json-schema : fix allOf with plain types (e.g. integer) generating an empty object grammar (#31834),142,2680
+libcommon,pr-head,d23a971665bb7d9f6eff022a0209fd28ae2ebc1c,2026-12-24T13:47:19+02:00,ci : retrigger generated UI analysis,142,2680
+tools/server,merge-base,45c8ea837489be1304500dd1d298f2a671c985d4,2026-11-10T09:57:35+02:00,common/json-schema : fix allOf with plain types (e.g. integer) generating an empty object grammar (#31834),45,1073
+tools/server,pr-head,d23a971665bb7d9f6eff022a0209fd28ae2ebc1c,2026-12-24T13:47:19+02:00,ci : retrigger generated UI analysis,45,1073
