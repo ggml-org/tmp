@@ -232,6 +232,10 @@ def create_call_snapshot(
             if candidate in functions:
                 calls.add((caller, candidate))
                 break
+    print(
+        f"code-stats: tree-sitter functions={len(functions)} raw_calls={len(raw_calls)} resolved_edges={len(calls)}",
+        flush=True,
+    )
     return {
         "version": 1,
         "kind": "calls",
