@@ -75,6 +75,11 @@ jobs:
           configure "$BASE_SRC" "$BASE_BUILD"
           configure "$HEAD_SRC" "$HEAD_BUILD"
 
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+
       - name: Package CMake outputs
         run: |
           python3 trusted/scripts/code-stats/prepare_cmake_artifact.py \
