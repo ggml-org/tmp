@@ -1,0 +1,95 @@
+name: code-stats-compute
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: code-stats-compute-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  compute:
+    runs-on: hf-jobs-cpu-performance
+    steps:
+      - name: Checkout trusted analyzer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          path: trusted
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Checkout PR snapshot
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+
+      - name: Fetch base commit and ancestry
+        working-directory: pr
+        env:
+          BASE_REPO: ${{ github.event.pull_request.base.repo.full_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git remote add upstream "https://github.com/${BASE_REPO}.git"
+          git fetch upstream "$BASE_REF"
+          git cat-file -e "${BASE_SHA}^{commit}"
+          git cat-file -e "${HEAD_SHA}^{commit}"
+          echo "base_sha=${BASE_SHA}" >> "$GITHUB_ENV"
+          echo "head_sha=${HEAD_SHA}" >> "$GITHUB_ENV"
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+
+      - name: Install analysis dependency
+        run: python3 -m pip install --disable-pip-version-check libclang==18.1.1
+
+      - name: Locate libclang
+        run: |
+          LIBCLANG=$(python3 -c 'from pathlib import Path; import clang.cindex; print(Path(clang.cindex.__file__).parent / "native" / "libclang.so")')
+          test -f "$LIBCLANG"
+          echo "libclang=$LIBCLANG" >> "$GITHUB_ENV"
+
+      - name: Compute trusted metrics
+        working-directory: pr
+        run: |
+          python3 ../trusted/scripts/code-stats/history_report.py . \
+            --base "$base_sha" \
+            --head "$head_sha" \
+            --output-dir "${RUNNER_TEMP}/code-stats" \
+            --include-dir include \
+            --include-dir src \
+            --include-dir ggml/include \
+            --include-dir ggml/src \
+            --scope-dir src \
+            --scope-file include/llama.h \
+            --calls \
+            --call-source-dir src \
+            --libclang "$libclang" \
+            --jobs "${{ vars.CODE_STATS_JOBS || 1 }}" \
+            --call-jobs "${{ vars.CODE_STATS_CALL_JOBS || 4 }}" \
+            --target-name libllama \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --commit-url "${{ github.server_url }}/${{ github.repository }}/commit/{commit}" \
+            --metrics-doc-url "${{ github.server_url }}/${{ github.repository }}/blob/${head_sha}/docs/metrics.md"
+          test -s "${RUNNER_TEMP}/code-stats/metrics.json"
+          test -s "${RUNNER_TEMP}/code-stats/metrics.csv"
+          test -s "${RUNNER_TEMP}/code-stats/report.md"
+
+      - name: Upload metrics JSON
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: code-stats-output
+          path: ${{ runner.temp }}/code-stats/metrics.json
+          retention-days: 3
+          if-no-files-found: error
