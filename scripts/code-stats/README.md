@@ -18,6 +18,10 @@ The `code-stats-compile` workflow runs on `pull_request` with a read-only token 
 
 The manual compile-command generator remains available for local analyzer tests and fallback use; CI compute requires the CMake artifact directory.
 
+## Parser backends
+
+Call analysis defaults to Tree-sitter. The backend runs `clang -E` with the compile-command arguments, maps preprocessor line markers back to source locations, and parses the preprocessed translation units with Tree-sitter. Pass `--libclang /path/to/libclang` to explicitly select the semantic libclang backend instead. CI enables that alternative only when the `CODE_STATS_USE_LIBCLANG` repository variable is `1`.
+
 ## Idea
 
 An implementation has structure: files include files, functions call functions, and components reference types and symbols. Represent that structure as a **directed graph**, then compare graphs before and after a change.

@@ -14,7 +14,13 @@ FORMAT = "code-stats-cmake-v1"
 
 def normalize(value, source, build):
     if isinstance(value, str):
-        return value.replace(str(build), BUILD_TOKEN).replace(str(source), SOURCE_TOKEN)
+        sources = [source] if isinstance(source, (str, Path)) else list(source)
+        builds = [build] if isinstance(build, (str, Path)) else list(build)
+        for original in sorted((str(item) for item in builds), key=len, reverse=True):
+            value = value.replace(original, BUILD_TOKEN)
+        for original in sorted((str(item) for item in sources), key=len, reverse=True):
+            value = value.replace(original, SOURCE_TOKEN)
+        return value
     if isinstance(value, list):
         return [normalize(item, source, build) for item in value]
     if isinstance(value, dict):
@@ -41,9 +47,11 @@ def main(argv=None):
     try:
         source = args.source.resolve()
         build = args.build.resolve()
+        source_variants = {str(args.source), str(args.source.absolute()), str(source)}
+        build_variants = {str(args.build), str(args.build.absolute()), str(build)}
         database = build / "compile_commands.json"
         entries = json.loads(database.read_text())
-        normalized = normalize(entries, source, build)
+        normalized = normalize(entries, source_variants, build_variants)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with tarfile.open(args.output, "w:gz") as bundle:
             add_bytes(bundle, "format.json", json.dumps({"format": FORMAT}).encode())
@@ -62,7 +70,7 @@ def main(argv=None):
                 except UnicodeDecodeError:
                     text = None
                 if text is not None:
-                    data = normalize(text, source, build).encode()
+                    data = normalize(text, source_variants, build_variants).encode()
                     if data != path.read_bytes() or path.suffix in {".c", ".C", ".cc", ".cpp", ".cxx"}:
                         info = tarfile.TarInfo(arcname)
                         info.size = len(data)

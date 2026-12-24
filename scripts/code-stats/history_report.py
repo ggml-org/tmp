@@ -212,9 +212,9 @@ def materialize_cmake_archive(archive, root, temporary):
             text = data.decode()
         except UnicodeDecodeError:
             continue
-        path.write_text(replace_cmake_tokens(text, root.resolve(), build_root.resolve()))
+        path.write_text(replace_cmake_tokens(text, root.absolute(), build_root.absolute()))
     entries = json.loads((destination / "compile_commands.json").read_text())
-    entries = replace_cmake_tokens(entries, root.resolve(), build_root.resolve())
+    entries = replace_cmake_tokens(entries, root.absolute(), build_root.absolute())
     output = temporary / f"{root.name}-compile-commands.json"
     output.write_text(json.dumps(entries, indent=2) + "\n")
     return output, build_root
@@ -283,12 +283,15 @@ class Analysis:
         scope_files=(),
         call_jobs=1,
         cmake_artifact_dir=None,
+        calls_enabled=None,
     ):
         self.repo = repo
         self.temporary = temporary
         self.include_dirs = include_dirs
         self.include_tests = include_tests
         self.libclang = libclang
+        self.calls_enabled = bool(libclang) if calls_enabled is None else calls_enabled
+        self.backend = "libclang" if libclang else "tree-sitter"
         self.call_source_dirs = call_source_dirs
         self.scope_dirs = scope_dirs
         self.scope_files = scope_files
@@ -327,7 +330,7 @@ class Analysis:
         return record
 
     def analyze_call(self, entry, record):
-        if not self.libclang or "call_metrics" in record:
+        if not self.calls_enabled or "call_metrics" in record:
             return record
         sha = entry["sha"]
         root = record["root"]
@@ -337,7 +340,7 @@ class Analysis:
             sha,
             self.include_dirs,
             self.call_source_dirs,
-            self.libclang,
+            self.backend,
             self.scope_dirs,
             self.scope_files,
             cmake=self.cmake_artifact_dir is not None,
@@ -365,16 +368,27 @@ class Analysis:
                     self.call_source_dirs,
                     self.temporary / "objects" / sha,
                 )
-            call_snapshot = analyze_calls.create_call_snapshot(
-                root,
-                compile_commands,
-                self.libclang,
-                scope_dirs=self.scope_dirs,
-                scope_files=self.scope_files,
-                jobs=self.call_jobs,
-                cmake_build_root=cmake_build_root,
-                trusted_compiler=self.cmake_artifact_dir is not None,
-            )
+            if self.libclang:
+                call_snapshot = analyze_calls.create_call_snapshot(
+                    root,
+                    compile_commands,
+                    self.libclang,
+                    scope_dirs=self.scope_dirs,
+                    scope_files=self.scope_files,
+                    jobs=self.call_jobs,
+                    cmake_build_root=cmake_build_root,
+                    trusted_compiler=self.cmake_artifact_dir is not None,
+                )
+            else:
+                import analyze_tree_sitter
+                call_snapshot = analyze_tree_sitter.create_call_snapshot(
+                    root,
+                    compile_commands,
+                    scope_dirs=self.scope_dirs,
+                    scope_files=self.scope_files,
+                    jobs=self.call_jobs,
+                    cmake_build_root=cmake_build_root,
+                )
             call_metrics = analyze_files.graph_metrics(call_snapshot["graph"], detailed=False)
             self.call_cache[key] = (copy.deepcopy(call_snapshot), dict(call_metrics))
         call_snapshot["root"] = str(root)
@@ -384,7 +398,7 @@ class Analysis:
 
     def analyze(self, entry):
         cached = self.cache.get(entry["sha"])
-        if cached is not None and (not self.libclang or "call_metrics" in cached):
+        if cached is not None and (not self.calls_enabled or "call_metrics" in cached):
             return cached
         record = self.analyze_file(entry)
         return self.analyze_call(entry, record)
@@ -401,6 +415,7 @@ def analyze_call_worker(
     scope_files,
     call_jobs,
     cmake_artifact_dir,
+    calls_enabled,
     entry,
 ):
     worker_root = Path(temporary) / "workers" / entry["sha"]
@@ -416,12 +431,13 @@ def analyze_call_worker(
         scope_files=scope_files,
         call_jobs=call_jobs,
         cmake_artifact_dir=cmake_artifact_dir,
+        calls_enabled=calls_enabled,
     )
     return analysis.analyze(entry)
 
 
 def analyze_entries(analysis, entries, jobs):
-    if not analysis.libclang or jobs == 1 or analysis.call_jobs > 1:
+    if not analysis.calls_enabled or jobs == 1 or analysis.call_jobs > 1:
         return [analysis.analyze(entry) for entry in entries]
     records = [analysis.analyze_file(entry) for entry in entries]
     keys = [
@@ -456,6 +472,7 @@ def analyze_entries(analysis, entries, jobs):
                 analysis.scope_files,
                 analysis.call_jobs,
                 analysis.cmake_artifact_dir,
+                analysis.calls_enabled,
                 entry,
             )
             for key, entry in unique.items()
@@ -607,10 +624,8 @@ def parse_args(argv):
 def main(argv=None):
     args = parse_args(argv)
     try:
-        if args.calls and not args.libclang:
-            raise ValueError("--calls requires --libclang")
         if args.libclang and not args.calls:
-            raise ValueError("--libclang requires --calls")
+            args.calls = True
         if args.cmake_artifact_dir and not args.calls:
             raise ValueError("--cmake-artifact-dir requires --calls")
         if not 1 <= args.jobs <= 16:
@@ -634,6 +649,7 @@ def main(argv=None):
                 scope_files=args.scope_file,
                 call_jobs=args.call_jobs,
                 cmake_artifact_dir=args.cmake_artifact_dir,
+                calls_enabled=args.calls,
             )
             records = analyze_entries(analysis, metadata["entries"], args.jobs)
             public = [public_record(record) for record in records]

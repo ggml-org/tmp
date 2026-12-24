@@ -19,7 +19,7 @@ jobs:
       - name: Install compiler
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential
+          sudo apt-get install -y --no-install-recommends build-essential clang
 
       - name: Checkout trusted analyzer
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -98,10 +98,15 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install analysis dependency
+      - name: Install Tree-sitter
+        run: python3 -m pip install --disable-pip-version-check tree-sitter==0.27.0 tree-sitter-cpp==0.23.4 tree-sitter-c==0.24.2
+
+      - name: Install libclang (optional)
+        if: ${{ vars.CODE_STATS_USE_LIBCLANG == '1' }}
         run: python3 -m pip install --disable-pip-version-check libclang==18.1.1
 
-      - name: Locate libclang
+      - name: Locate libclang (optional)
+        if: ${{ vars.CODE_STATS_USE_LIBCLANG == '1' }}
         run: |
           LIBCLANG=$(python3 -c 'from pathlib import Path; import clang.cindex; print(Path(clang.cindex.__file__).parent / "native" / "libclang.so")')
           test -f "$LIBCLANG"
@@ -109,27 +114,34 @@ jobs:
 
       - name: Compute trusted metrics
         working-directory: pr
+        env:
+          USE_LIBCLANG: ${{ vars.CODE_STATS_USE_LIBCLANG || 0 }}
         run: |
-          python3 ../trusted/scripts/code-stats/history_report.py . \
-            --base "$base_sha" \
-            --head "$head_sha" \
-            --output-dir "${RUNNER_TEMP}/code-stats" \
-            --include-dir include \
-            --include-dir src \
-            --include-dir ggml/include \
-            --include-dir ggml/src \
-            --scope-dir src \
-            --scope-file include/llama.h \
-            --calls \
-            --call-source-dir src \
-            --cmake-artifact-dir "${RUNNER_TEMP}/code-stats-cmake-input" \
-            --libclang "$libclang" \
-            --jobs "${{ vars.CODE_STATS_JOBS || 1 }}" \
-            --call-jobs "${{ vars.CODE_STATS_CALL_JOBS || 16 }}" \
-            --target-name libllama \
-            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
-            --commit-url "${{ github.server_url }}/${{ github.repository }}/commit/{commit}" \
+          command=(
+            python3 ../trusted/scripts/code-stats/history_report.py .
+            --base "$base_sha"
+            --head "$head_sha"
+            --output-dir "${RUNNER_TEMP}/code-stats"
+            --include-dir include
+            --include-dir src
+            --include-dir ggml/include
+            --include-dir ggml/src
+            --scope-dir src
+            --scope-file include/llama.h
+            --calls
+            --call-source-dir src
+            --cmake-artifact-dir "${RUNNER_TEMP}/code-stats-cmake-input"
+            --jobs "${{ vars.CODE_STATS_JOBS || 1 }}"
+            --call-jobs "${{ vars.CODE_STATS_CALL_JOBS || 16 }}"
+            --target-name libllama
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            --commit-url "${{ github.server_url }}/${{ github.repository }}/commit/{commit}"
             --metrics-doc-url "${{ github.server_url }}/${{ github.repository }}/blob/${head_sha}/docs/metrics.md"
+          )
+          if [[ "$USE_LIBCLANG" == "1" ]]; then
+            command+=(--libclang "$libclang")
+          fi
+          "${command[@]}"
           test -s "${RUNNER_TEMP}/code-stats/metrics.json"
           test -s "${RUNNER_TEMP}/code-stats/metrics.csv"
           test -s "${RUNNER_TEMP}/code-stats/report.md"
