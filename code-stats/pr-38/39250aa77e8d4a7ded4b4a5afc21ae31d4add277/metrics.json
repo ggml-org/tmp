@@ -1,0 +1,24 @@
+{
+  "base": "38844221227396d2651bc17bb5c1515f912b25e7",
+  "entries": [
+    {
+      "committed_at": "2026-11-10T09:57:35+02:00",
+      "file_cyclomatic_complexity": 211,
+      "function_cyclomatic_complexity": 7659,
+      "role": "merge-base",
+      "sha": "45c8ea837489be1304500dd1d298f2a671c985d4",
+      "subject": "common/json-schema : fix allOf with plain types (e.g. integer) generating an empty object grammar (#31834)"
+    },
+    {
+      "committed_at": "2026-12-24T12:59:17+02:00",
+      "file_cyclomatic_complexity": 211,
+      "function_cyclomatic_complexity": 7659,
+      "role": "pr-head",
+      "sha": "39250aa77e8d4a7ded4b4a5afc21ae31d4add277",
+      "subject": "ci : publish default Tree-sitter metrics"
+    }
+  ],
+  "head": "39250aa77e8d4a7ded4b4a5afc21ae31d4add277",
+  "merge_base": "45c8ea837489be1304500dd1d298f2a671c985d4",
+  "schema_version": 3
+}
