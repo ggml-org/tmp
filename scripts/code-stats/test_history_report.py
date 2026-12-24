@@ -250,6 +250,26 @@ class CompactReportTest(unittest.TestCase):
             self.assertEqual(len(entries), 2)
             self.assertNotEqual(entries[0]["file"], entries[1]["file"])
 
+    def test_generates_missing_llama_version_header(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.write(
+                root,
+                "src/llama-version.h.in",
+                '#define LLAMA_VERSION "@LLAMA_VERSION@"\n#define LLAMA_COMMIT "@LLAMA_BUILD_COMMIT@"\n',
+            )
+            output = root / "compile_commands.json"
+            history_report.write_compile_commands(
+                root,
+                output,
+                [],
+                ["src"],
+                root / "objects",
+            )
+            text = (root / "src/llama-version.h").read_text()
+            self.assertIn('#define LLAMA_VERSION "unknown"', text)
+            self.assertIn('#define LLAMA_COMMIT "unknown"', text)
+
     def test_implicit_include_tree_invalidates_call_cache(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
