@@ -8,7 +8,7 @@ The current CI report targets `libllama`: `src/` and `include/llama.h` are in th
 
 Public repositories must explicitly allow `pull_request_target` for `.github/workflows/code-stats-compute.yml` in the Actions event policy. The compute workflow has read-only permissions; the publisher runs separately after a successful compute run and skips stale head or base revisions.
 
-CI reuses call graphs when the base and head have identical relevant Git trees. Individual translation units are analyzed by four workers by default; set `CODE_STATS_CALL_JOBS` to change that count. Graph-level workers use `CODE_STATS_JOBS` and are disabled when per-file workers are active to avoid nested pools. The PR report computes only the tracked cyclomatic metrics, avoiding unused all-pairs reachability calculations.
+CI reuses call graphs when the base and head have identical relevant Git trees. Individual translation units are analyzed by 16 workers on the HF CPU performance runner by default; set `CODE_STATS_CALL_JOBS` to change that count. Graph-level workers use `CODE_STATS_JOBS` and are disabled when per-file workers are active to avoid nested pools. The PR report computes only the tracked cyclomatic metrics, avoiding unused all-pairs reachability calculations.
 
 Model sources are grouped into batches of 16 unity translation units to avoid reparsing the same large headers independently for every model file. Included source locations are preserved for call-graph extraction.
 
