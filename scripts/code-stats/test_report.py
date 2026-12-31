@@ -38,22 +38,6 @@ class CompactReportTest(unittest.TestCase):
         for entry in data["entries"]:
             self.assertEqual(set(entry), expected)
 
-    def test_load_targets(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            path = Path(temporary) / "targets.json"
-            path.write_text(json.dumps([
-                {"name": "one", "scope_dirs": ["src"]},
-                {"name": "two", "include_dirs": [], "scope_files": ["include/a.h"]},
-            ]))
-            targets = report.load_targets(path)
-            self.assertEqual([target["name"] for target in targets], ["one", "two"])
-            self.assertIsNone(targets[0]["include_dirs"])
-            self.assertEqual(targets[0]["call_source_dirs"], ["src"])
-            self.assertEqual(targets[1]["include_dirs"], [])
-            path.write_text(json.dumps([{"name": "one"}, {"name": "one"}]))
-            with self.assertRaises(ValueError):
-                report.load_targets(path)
-
     def test_merge_base_and_pr_report(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -82,7 +66,7 @@ class CompactReportTest(unittest.TestCase):
                 "--artifact-base-url", "https://example.invalid/artifacts",
                 "--run-url", "https://example.invalid/run",
                 "--commit-url", "https://example.invalid/commit/{commit}",
-                "--target-name", "libllama",
+                "--target-name", "llama",
             ])
             self.assertEqual(result, 0)
             data = json.loads((output / "metrics.json").read_text())
@@ -104,7 +88,7 @@ class CompactReportTest(unittest.TestCase):
             report_text = (output / "report.md").read_text()
             self.assertIn("## Code stats", report_text)
             self.assertIn("| Target | C(files) | C(files)/N | C(calls) | C(calls)/N |", report_text)
-            self.assertIn("| `libllama` |", report_text)
+            self.assertIn("| `llama` |", report_text)
             self.assertIn(report.BEGIN, report_text)
             self.assertIn(report.END, report_text)
             self.assertNotIn("| Merge-base → PR head |", report_text)
@@ -119,52 +103,6 @@ class CompactReportTest(unittest.TestCase):
             self.assertNotIn("Mean impact", report_text)
             self.assertNotIn("| LOC |", report_text)
             self.assertFalse((output / "plot.png").exists())
-
-    def test_multi_target_report(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            repo = root / "repo"
-            repo.mkdir()
-            self.git(repo, "init", "-b", "master")
-            for relative, source in {
-                "src/a.cpp": "int a() { return 1; }\n",
-                "ggml/src/ggml.c": "int g(void) { return 1; }\n",
-                "common/common.cpp": "int c() { return 1; }\n",
-                "tools/server/server.cpp": "int s() { return 1; }\n",
-            }.items():
-                self.write(repo, relative, source)
-            base = self.commit(repo, "base")
-            self.write(repo, "src/b.cpp", "int b() { return 2; }\n")
-            head = self.commit(repo, "head")
-            config = root / "targets.json"
-            config.write_text(json.dumps([
-                {"name": "libggml-base", "include_dirs": [], "scope_dirs": ["ggml/src"]},
-                {"name": "libllama", "include_dirs": [], "scope_dirs": ["src"]},
-                {"name": "libcommon", "include_dirs": [], "scope_dirs": ["common"]},
-                {"name": "tools/server", "include_dirs": [], "scope_dirs": ["tools/server"]},
-            ]))
-            output = root / "output"
-            result = report.main([
-                str(repo), "--base", base, "--head", head, "--output-dir", str(output),
-                "--targets", str(config),
-            ])
-            self.assertEqual(result, 0)
-            data = json.loads((output / "metrics.json").read_text())
-            self.assertEqual(data["schema_version"], report.TARGET_SCHEMA_VERSION)
-            self.assertEqual(
-                [target["name"] for target in data["targets"]],
-                ["libggml-base", "libllama", "libcommon", "tools/server"],
-            )
-            self.assertEqual(data["targets"][1]["entries"][-1]["file_cyclomatic_complexity"], 2)
-            with (output / "metrics.csv").open() as handle:
-                reader = csv.DictReader(handle)
-                self.assertEqual(reader.fieldnames, list(report.TARGET_CSV_FIELDS))
-                self.assertEqual(len(list(reader)), 8)
-            report_text = (output / "report.md").read_text()
-            self.assertIn("| Target | C(files) | C(files)/N | C(calls) | C(calls)/N |", report_text)
-            for name in ("libggml-base", "libllama", "libcommon", "tools/server"):
-                self.assertEqual(report_text.count(f"| `{name}` |"), 1)
-            self.assertNotIn("## Code stats:", report_text)
 
     def test_normalized_columns(self):
         with tempfile.TemporaryDirectory() as temporary:

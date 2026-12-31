@@ -35,7 +35,13 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.11"
-          pip-install: -r requirements/requirements-all.txt ty==0.0.100
+          pip-install: >-
+            -r requirements/requirements-all.txt
+            ty==0.0.100
+            tree-sitter==0.27.0
+            tree-sitter-cpp==0.23.4
+            tree-sitter-c==0.24.2
+            libclang==18.1.1
       # - name: Type-check with Pyright
       #   uses: jakebailey/pyright-action@v2
       #   with:

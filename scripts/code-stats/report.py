@@ -605,48 +605,6 @@ def validate_target_name(value):
     return value
 
 
-def load_targets(path):
-    data = json.loads(path.read_text())
-    if isinstance(data, dict):
-        data = data.get("targets")
-    if not isinstance(data, list) or not 1 <= len(data) <= 16:
-        raise ValueError("targets must be a list containing 1 to 16 targets")
-    targets = []
-    names = set()
-    fields = ("include_dirs", "scope_dirs", "scope_files", "call_source_dirs")
-    allowed = {"name", *fields}
-    for item in data:
-        if not isinstance(item, dict) or not set(item) <= allowed:
-            raise ValueError("invalid target configuration")
-        name = validate_target_name(item.get("name"))
-        if name in names:
-            raise ValueError(f"duplicate target: {name}")
-        names.add(name)
-        target = {"name": name}
-        for field in fields:
-            values = item.get(field)
-            if values is None and field == "include_dirs":
-                target[field] = None
-                continue
-            if values is None:
-                values = []
-            if not isinstance(values, list):
-                raise ValueError(f"invalid {field} for target {name}")
-            for value in values:
-                if (
-                    not isinstance(value, str)
-                    or not value
-                    or Path(value).is_absolute()
-                    or ".." in Path(value).parts
-                ):
-                    raise ValueError(f"invalid path in {field} for target {name}")
-            target[field] = values
-        if "call_source_dirs" not in item:
-            target["call_source_dirs"] = target["scope_dirs"]
-        targets.append(target)
-    return targets
-
-
 def load_cmake_target_configs(artifact_dir, names):
     names = list(dict.fromkeys(names))
     base = cmake_targets.load_cmake_targets(
@@ -740,7 +698,7 @@ def write_csv(path, entries=None, targets=None):
         ]
     else:
         fieldnames = CSV_FIELDS
-        rows = entries
+        rows = entries or []
     with path.open("w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
@@ -795,7 +753,6 @@ def parse_args(argv):
     parser.add_argument("--call-jobs", type=int, default=1)
     parser.add_argument("--cmake-artifact-dir", type=Path)
     parser.add_argument("--target-name", default="project")
-    parser.add_argument("--targets", type=Path)
     parser.add_argument("--cmake-target", action="append", default=[])
     parser.add_argument("--artifact-base-url", default="")
     parser.add_argument("--run-url", default="")
@@ -814,20 +771,16 @@ def main(argv=None):
             raise ValueError("--jobs must be between 1 and 16")
         if not 1 <= args.call_jobs <= 32:
             raise ValueError("--call-jobs must be between 1 and 32")
-        if (args.targets or args.cmake_target) and args.target_name != "project":
+        if args.cmake_target and args.target_name != "project":
             raise ValueError("--target-name cannot be used with target selection")
         if args.cmake_target and not args.cmake_artifact_dir:
             raise ValueError("--cmake-target requires --cmake-artifact-dir")
-        if args.cmake_target and args.targets:
-            raise ValueError("--cmake-target cannot be used with --targets")
         repo = args.repo.resolve()
         metadata = collect_entries(repo, args.base, args.head)
         args.output_dir.mkdir(parents=True, exist_ok=True)
-        multi_target = bool(args.targets or args.cmake_target)
+        multi_target = bool(args.cmake_target)
         if args.cmake_target:
             target_configs = load_cmake_target_configs(args.cmake_artifact_dir, args.cmake_target)
-        elif args.targets:
-            target_configs = load_targets(args.targets)
         else:
             target_configs = [{
                 "name": args.target_name,

@@ -30,7 +30,7 @@ python3 scripts/code-stats/report.py . \
   --cmake-target llama
 ```
 
-Add `--calls` for file and function metrics. The artifact directory must contain base and head CMake archives with File API reply data. Legacy `--targets` and single-target `--scope-dir`/`--scope-file` options remain available.
+Add `--calls` for file and function metrics. The artifact directory must contain base and head CMake archives with File API reply data. Single-target `--scope-dir` and `--scope-file` options remain available.
 
 CI uses normalized CMake artifacts; local call analysis generates compile commands when needed.
 

@@ -103,13 +103,13 @@ class PublishReportTest(unittest.TestCase):
                 "--artifact-base-url", "https://raw.example/artifact",
                 "--run-url", "https://example.invalid/run",
                 "--commit-url", "https://example.invalid/commit/{commit}",
-                "--target-name", "libllama",
+                "--target-name", "llama",
             ])
             self.assertEqual(result, 0)
             report_text = fragment.read_text()
             self.assertIn("## Code stats", report_text)
             self.assertIn("| Target | C(files) | C(files)/N | C(calls) | C(calls)/N |", report_text)
-            self.assertIn("| `libllama` |", report_text)
+            self.assertIn("| `llama` |", report_text)
             self.assertIn(report.BEGIN, report_text)
             self.assertNotIn("| Merge-base → PR head |", report_text)
             self.assertNotIn("File cyclomatic[^file-cyclomatic]", report_text)
@@ -131,13 +131,13 @@ class PublishReportTest(unittest.TestCase):
             "head": SECOND,
             "merge_base": FIRST,
             "targets": [
-                {"name": "libggml-base", "entries": compact["entries"]},
-                {"name": "libllama", "entries": compact["entries"]},
+                {"name": "ggml-base", "entries": compact["entries"]},
+                {"name": "llama", "entries": compact["entries"]},
             ],
         }
         cleaned = publish_report.clean_data(data)
         self.assertEqual(cleaned["schema_version"], report.TARGET_SCHEMA_VERSION)
-        self.assertEqual([target["name"] for target in cleaned["targets"]], ["libggml-base", "libllama"])
+        self.assertEqual([target["name"] for target in cleaned["targets"]], ["ggml-base", "llama"])
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / "source"
@@ -154,7 +154,7 @@ class PublishReportTest(unittest.TestCase):
                 self.assertEqual(reader.fieldnames, list(report.TARGET_CSV_FIELDS))
                 rows = list(reader)
                 self.assertEqual(len(rows), 4)
-                self.assertEqual([row["target"] for row in rows], ["libggml-base"] * 2 + ["libllama"] * 2)
+                self.assertEqual([row["target"] for row in rows], ["ggml-base"] * 2 + ["llama"] * 2)
             fragment = root / "fragment.md"
             result = publish_report.main([
                 "body", str(output / "metrics.json"), str(fragment),
@@ -166,8 +166,8 @@ class PublishReportTest(unittest.TestCase):
             report_text = fragment.read_text()
             self.assertIn("## Code stats", report_text)
             self.assertIn("| Target | C(files) | C(files)/N | C(calls) | C(calls)/N |", report_text)
-            self.assertEqual(report_text.count("| `libggml-base` |"), 1)
-            self.assertEqual(report_text.count("| `libllama` |"), 1)
+            self.assertEqual(report_text.count("| `ggml-base` |"), 1)
+            self.assertEqual(report_text.count("| `llama` |"), 1)
             self.assertNotIn("## Code stats:", report_text)
 
     def test_compact_schema_and_migration(self):

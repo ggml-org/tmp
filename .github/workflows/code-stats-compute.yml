@@ -130,8 +130,6 @@ jobs:
             --cmake-target llama
             --cmake-target llama-common
             --cmake-target server-context
-            --cmake-target llama-server-impl
-            --cmake-target llama-server
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             --commit-url "${{ github.server_url }}/${{ github.repository }}/commit/{commit}"
           )
