@@ -1,0 +1,108 @@
+{
+  "base": "79a89fe684ffaceeb30634dd754af11b5826a498",
+  "head": "dd98211b78fb244db03373bbadeee2b5c5538e55",
+  "merge_base": "79a89fe684ffaceeb30634dd754af11b5826a498",
+  "schema_version": 4,
+  "targets": [
+    {
+      "entries": [
+        {
+          "call_nodes": 1001,
+          "committed_at": "2026-12-31T13:34:06+02:00",
+          "file_cyclomatic_complexity": 41,
+          "file_nodes": 24,
+          "function_cyclomatic_complexity": 1189,
+          "role": "merge-base",
+          "sha": "79a89fe684ffaceeb30634dd754af11b5826a498",
+          "subject": "code-stats : clean up target discovery"
+        },
+        {
+          "call_nodes": 1001,
+          "committed_at": "2026-12-31T13:35:15+02:00",
+          "file_cyclomatic_complexity": 41,
+          "file_nodes": 24,
+          "function_cyclomatic_complexity": 1189,
+          "role": "pr-head",
+          "sha": "dd98211b78fb244db03373bbadeee2b5c5538e55",
+          "subject": "dummy : apply graph arena change"
+        }
+      ],
+      "name": "ggml-base"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 3120,
+          "committed_at": "2026-12-31T13:34:06+02:00",
+          "file_cyclomatic_complexity": 278,
+          "file_nodes": 276,
+          "function_cyclomatic_complexity": 8005,
+          "role": "merge-base",
+          "sha": "79a89fe684ffaceeb30634dd754af11b5826a498",
+          "subject": "code-stats : clean up target discovery"
+        },
+        {
+          "call_nodes": 3120,
+          "committed_at": "2026-12-31T13:35:15+02:00",
+          "file_cyclomatic_complexity": 278,
+          "file_nodes": 276,
+          "function_cyclomatic_complexity": 8012,
+          "role": "pr-head",
+          "sha": "dd98211b78fb244db03373bbadeee2b5c5538e55",
+          "subject": "dummy : apply graph arena change"
+        }
+      ],
+      "name": "llama"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 1649,
+          "committed_at": "2026-12-31T13:34:06+02:00",
+          "file_cyclomatic_complexity": 190,
+          "file_nodes": 112,
+          "function_cyclomatic_complexity": 3138,
+          "role": "merge-base",
+          "sha": "79a89fe684ffaceeb30634dd754af11b5826a498",
+          "subject": "code-stats : clean up target discovery"
+        },
+        {
+          "call_nodes": 1649,
+          "committed_at": "2026-12-31T13:35:15+02:00",
+          "file_cyclomatic_complexity": 190,
+          "file_nodes": 112,
+          "function_cyclomatic_complexity": 3138,
+          "role": "pr-head",
+          "sha": "dd98211b78fb244db03373bbadeee2b5c5538e55",
+          "subject": "dummy : apply graph arena change"
+        }
+      ],
+      "name": "llama-common"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 846,
+          "committed_at": "2026-12-31T13:34:06+02:00",
+          "file_cyclomatic_complexity": 126,
+          "file_nodes": 66,
+          "function_cyclomatic_complexity": 1087,
+          "role": "merge-base",
+          "sha": "79a89fe684ffaceeb30634dd754af11b5826a498",
+          "subject": "code-stats : clean up target discovery"
+        },
+        {
+          "call_nodes": 846,
+          "committed_at": "2026-12-31T13:35:15+02:00",
+          "file_cyclomatic_complexity": 126,
+          "file_nodes": 66,
+          "function_cyclomatic_complexity": 1087,
+          "role": "pr-head",
+          "sha": "dd98211b78fb244db03373bbadeee2b5c5538e55",
+          "subject": "dummy : apply graph arena change"
+        }
+      ],
+      "name": "server-context"
+    }
+  ]
+}

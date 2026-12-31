@@ -1,0 +1,9 @@
+target,role,sha,committed_at,subject,file_nodes,call_nodes,file_cyclomatic_complexity,function_cyclomatic_complexity
+ggml-base,merge-base,79a89fe684ffaceeb30634dd754af11b5826a498,2026-12-31T13:34:06+02:00,code-stats : clean up target discovery,24,1001,41,1189
+ggml-base,pr-head,dd98211b78fb244db03373bbadeee2b5c5538e55,2026-12-31T13:35:15+02:00,dummy : apply graph arena change,24,1001,41,1189
+llama,merge-base,79a89fe684ffaceeb30634dd754af11b5826a498,2026-12-31T13:34:06+02:00,code-stats : clean up target discovery,276,3120,278,8005
+llama,pr-head,dd98211b78fb244db03373bbadeee2b5c5538e55,2026-12-31T13:35:15+02:00,dummy : apply graph arena change,276,3120,278,8012
+llama-common,merge-base,79a89fe684ffaceeb30634dd754af11b5826a498,2026-12-31T13:34:06+02:00,code-stats : clean up target discovery,112,1649,190,3138
+llama-common,pr-head,dd98211b78fb244db03373bbadeee2b5c5538e55,2026-12-31T13:35:15+02:00,dummy : apply graph arena change,112,1649,190,3138
+server-context,merge-base,79a89fe684ffaceeb30634dd754af11b5826a498,2026-12-31T13:34:06+02:00,code-stats : clean up target discovery,66,846,126,1087
+server-context,pr-head,dd98211b78fb244db03373bbadeee2b5c5538e55,2026-12-31T13:35:15+02:00,dummy : apply graph arena change,66,846,126,1087
