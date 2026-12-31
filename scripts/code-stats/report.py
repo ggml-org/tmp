@@ -548,6 +548,8 @@ def delta_cell(comparison, metric):
     delta = comparison["delta"][metric]
     if before is None or after is None or delta is None:
         return "n/a"
+    if delta == 0:
+        return display(after)
     return f"{display(before)} → {display(after)} ({delta:+})"
 
 
@@ -577,6 +579,8 @@ def normalized_cell(before, after, metric, node_count):
     new = normalized_value(after, metric, node_count(after))
     if old is None or new is None:
         return "n/a"
+    if old == new:
+        return f"{new:.3f}"
     return f"{old:.3f} → {new:.3f} ({new - old:+.3f})"
 
 

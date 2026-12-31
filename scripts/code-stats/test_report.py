@@ -144,6 +144,34 @@ class CompactReportTest(unittest.TestCase):
             self.assertIn("| Target | C(files) | C(files)/N | C(calls) | C(calls)/N |", text)
             self.assertIn("| `demo` | 1 → 3 (+2) | 0.500 → 0.750 (+0.250) | 2 → 8 (+6) | 1.000 → 2.000 (+1.000) |", text)
 
+    def test_zero_delta_cells_are_compact(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = "1" * 40
+            head = "2" * 40
+            entries = [
+                {
+                    "role": role,
+                    "sha": sha,
+                    "committed_at": "2026-01-01T00:00:00Z",
+                    "subject": "same metrics",
+                    "file_nodes": 4,
+                    "call_nodes": 4,
+                    "file_cyclomatic_complexity": 8,
+                    "function_cyclomatic_complexity": 8,
+                }
+                for role, sha in (("merge-base", base), ("pr-head", head))
+            ]
+            output = Path(temporary) / "report.md"
+            report.write_report(
+                output,
+                {"base": base, "head": head, "merge_base": base},
+                entries,
+                "",
+                "",
+                "",
+            )
+            self.assertIn("| `project` | 8 | 2.000 | 8 | 2.000 |", output.read_text())
+
     @unittest.skipUnless(os.environ.get("ANALYZE_LIBCLANG"), "set ANALYZE_LIBCLANG to run call graph tests")
     def test_function_cyclomatic_report(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -363,7 +391,7 @@ class CompactReportTest(unittest.TestCase):
             self.assert_compact_schema(data)
             self.assertEqual(len(data["entries"]), 1)
             report_text = (output / "report.md").read_text()
-            self.assertIn("1 → 1 (+0)", report_text)
+            self.assertIn("| `project` | 1 | 1.000 | n/a | n/a |", report_text)
             self.write(repo, "src/b.cpp", "int b() { return 2; }\n")
             descendant = self.commit(repo, "descendant of head")
             ancestor = report.collect_entries(repo, descendant, head)
