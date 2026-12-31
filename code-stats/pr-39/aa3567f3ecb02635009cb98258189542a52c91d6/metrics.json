@@ -1,0 +1,108 @@
+{
+  "base": "18ed95eb232c004b3f8ba66698ad33da8610628d",
+  "head": "aa3567f3ecb02635009cb98258189542a52c91d6",
+  "merge_base": "18ed95eb232c004b3f8ba66698ad33da8610628d",
+  "schema_version": 4,
+  "targets": [
+    {
+      "entries": [
+        {
+          "call_nodes": 1001,
+          "committed_at": "2026-12-31T11:56:20+02:00",
+          "file_cyclomatic_complexity": 25,
+          "file_nodes": 20,
+          "function_cyclomatic_complexity": 1189,
+          "role": "merge-base",
+          "sha": "18ed95eb232c004b3f8ba66698ad33da8610628d",
+          "subject": "code-stats : add cyclomatic complexity reporting"
+        },
+        {
+          "call_nodes": 1001,
+          "committed_at": "2026-12-31T12:02:18+02:00",
+          "file_cyclomatic_complexity": 25,
+          "file_nodes": 20,
+          "function_cyclomatic_complexity": 1189,
+          "role": "pr-head",
+          "sha": "aa3567f3ecb02635009cb98258189542a52c91d6",
+          "subject": "dummy : apply pending jinja default change"
+        }
+      ],
+      "name": "libggml-base"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 3607,
+          "committed_at": "2026-12-31T11:56:20+02:00",
+          "file_cyclomatic_complexity": 235,
+          "file_nodes": 269,
+          "function_cyclomatic_complexity": 8976,
+          "role": "merge-base",
+          "sha": "18ed95eb232c004b3f8ba66698ad33da8610628d",
+          "subject": "code-stats : add cyclomatic complexity reporting"
+        },
+        {
+          "call_nodes": 3607,
+          "committed_at": "2026-12-31T12:02:18+02:00",
+          "file_cyclomatic_complexity": 235,
+          "file_nodes": 269,
+          "function_cyclomatic_complexity": 8976,
+          "role": "pr-head",
+          "sha": "aa3567f3ecb02635009cb98258189542a52c91d6",
+          "subject": "dummy : apply pending jinja default change"
+        }
+      ],
+      "name": "libllama"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 1655,
+          "committed_at": "2026-12-31T11:56:20+02:00",
+          "file_cyclomatic_complexity": 149,
+          "file_nodes": 100,
+          "function_cyclomatic_complexity": 3140,
+          "role": "merge-base",
+          "sha": "18ed95eb232c004b3f8ba66698ad33da8610628d",
+          "subject": "code-stats : add cyclomatic complexity reporting"
+        },
+        {
+          "call_nodes": 1655,
+          "committed_at": "2026-12-31T12:02:18+02:00",
+          "file_cyclomatic_complexity": 149,
+          "file_nodes": 100,
+          "function_cyclomatic_complexity": 3141,
+          "role": "pr-head",
+          "sha": "aa3567f3ecb02635009cb98258189542a52c91d6",
+          "subject": "dummy : apply pending jinja default change"
+        }
+      ],
+      "name": "libcommon"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 1111,
+          "committed_at": "2026-12-31T11:56:20+02:00",
+          "file_cyclomatic_complexity": 54,
+          "file_nodes": 39,
+          "function_cyclomatic_complexity": 1335,
+          "role": "merge-base",
+          "sha": "18ed95eb232c004b3f8ba66698ad33da8610628d",
+          "subject": "code-stats : add cyclomatic complexity reporting"
+        },
+        {
+          "call_nodes": 1111,
+          "committed_at": "2026-12-31T12:02:18+02:00",
+          "file_cyclomatic_complexity": 54,
+          "file_nodes": 39,
+          "function_cyclomatic_complexity": 1335,
+          "role": "pr-head",
+          "sha": "aa3567f3ecb02635009cb98258189542a52c91d6",
+          "subject": "dummy : apply pending jinja default change"
+        }
+      ],
+      "name": "tools/server"
+    }
+  ]
+}

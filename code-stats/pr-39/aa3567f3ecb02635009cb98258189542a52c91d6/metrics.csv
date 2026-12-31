@@ -1,0 +1,9 @@
+target,role,sha,committed_at,subject,file_nodes,call_nodes,file_cyclomatic_complexity,function_cyclomatic_complexity
+libggml-base,merge-base,18ed95eb232c004b3f8ba66698ad33da8610628d,2026-12-31T11:56:20+02:00,code-stats : add cyclomatic complexity reporting,20,1001,25,1189
+libggml-base,pr-head,aa3567f3ecb02635009cb98258189542a52c91d6,2026-12-31T12:02:18+02:00,dummy : apply pending jinja default change,20,1001,25,1189
+libllama,merge-base,18ed95eb232c004b3f8ba66698ad33da8610628d,2026-12-31T11:56:20+02:00,code-stats : add cyclomatic complexity reporting,269,3607,235,8976
+libllama,pr-head,aa3567f3ecb02635009cb98258189542a52c91d6,2026-12-31T12:02:18+02:00,dummy : apply pending jinja default change,269,3607,235,8976
+libcommon,merge-base,18ed95eb232c004b3f8ba66698ad33da8610628d,2026-12-31T11:56:20+02:00,code-stats : add cyclomatic complexity reporting,100,1655,149,3140
+libcommon,pr-head,aa3567f3ecb02635009cb98258189542a52c91d6,2026-12-31T12:02:18+02:00,dummy : apply pending jinja default change,100,1655,149,3141
+tools/server,merge-base,18ed95eb232c004b3f8ba66698ad33da8610628d,2026-12-31T11:56:20+02:00,code-stats : add cyclomatic complexity reporting,39,1111,54,1335
+tools/server,pr-head,aa3567f3ecb02635009cb98258189542a52c91d6,2026-12-31T12:02:18+02:00,dummy : apply pending jinja default change,39,1111,54,1335
