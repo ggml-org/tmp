@@ -58,6 +58,8 @@ jobs:
           HEAD_BUILD: ${{ runner.temp }}/head-build
         run: |
           configure() {
+            mkdir -p "$2/.cmake/api/v1/query"
+            touch "$2/.cmake/api/v1/query/codemodel-v2"
             cmake -S "$1" -B "$2" -G Ninja \
               -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
               -DGGML_CCACHE=OFF \

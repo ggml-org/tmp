@@ -67,7 +67,7 @@ def read_includes(path):
 
 
 def create_file_snapshot(
-    root, include_dirs=(), include_tests=False, scope_dirs=(), scope_files=()
+    root, include_dirs=(), include_tests=False, scope_dirs=(), scope_files=(), seed_files=None
 ):
     root = root.resolve()
     directories = [root / "include", root / "src", root]
@@ -78,13 +78,24 @@ def create_file_snapshot(
     directories = list(dict.fromkeys(path.resolve() for path in directories))
     target_scope_dirs = [Path(value).as_posix() for value in scope_dirs]
     target_scope_files = [Path(value).as_posix() for value in scope_files]
-    files = source_files(root, include_tests, target_scope_dirs, target_scope_files)
+    closure = seed_files is not None
+    if closure:
+        all_files = source_files(root, include_tests)
+        files = {relative: all_files[relative] for relative in seed_files if relative in all_files}
+    else:
+        all_files = source_files(root, include_tests, target_scope_dirs, target_scope_files)
+        files = all_files
     by_name = defaultdict(list)
-    for relative in files:
+    for relative in all_files:
         by_name[Path(relative).name].append(relative)
     edges = set()
     unresolved = set()
-    for relative, path in files.items():
+    pending = list(files)
+    pending_index = 0
+    while pending_index < len(pending):
+        relative = pending[pending_index]
+        pending_index += 1
+        path = files[relative]
         for delimiter, name in read_includes(path):
             name = name.replace("\\", "/")
             candidates = [path.parent / name]
@@ -92,15 +103,18 @@ def create_file_snapshot(
             target = None
             for candidate in candidates:
                 candidate_relative = relative_path(root, candidate, include_tests)
-                if candidate_relative in files:
+                if candidate_relative in all_files:
                     target = candidate_relative
                     break
             if target is None:
                 matches = by_name.get(Path(name).name, [])
                 if len(matches) == 1:
                     target = matches[0]
-            if target is not None:
+            if target is not None and (closure or target in files):
                 edges.add((relative, target))
+                if closure and target not in files:
+                    files[target] = all_files[target]
+                    pending.append(target)
             elif delimiter == '"':
                 unresolved.add((relative, name))
     scope_dirs = []

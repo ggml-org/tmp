@@ -20,6 +20,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
 import analyze_files
+import cmake_targets
 
 BEGIN = "<!-- CODE_STATS_BEGIN -->"
 END = "<!-- CODE_STATS_END -->"
@@ -308,6 +309,8 @@ class Analysis:
         call_jobs=1,
         cmake_artifact_dir=None,
         calls_enabled=None,
+        role_configs=None,
+        seed_files=None,
     ):
         self.repo = repo
         self.temporary = temporary
@@ -320,6 +323,8 @@ class Analysis:
         self.scope_dirs = scope_dirs
         self.scope_files = scope_files
         self.call_jobs = call_jobs
+        self.role_configs = role_configs
+        self.seed_files = seed_files
         self.cmake_artifact_dir = (
             Path(cmake_artifact_dir) if cmake_artifact_dir is not None else None
         )
@@ -327,10 +332,23 @@ class Analysis:
         self.call_cache = {}
         self.call_cache_hits = 0
 
+    def config_for(self, entry):
+        if self.role_configs is None:
+            return {
+                "include_dirs": self.include_dirs,
+                "call_source_dirs": self.call_source_dirs,
+                "scope_dirs": self.scope_dirs,
+                "scope_files": self.scope_files,
+                "seed_files": self.seed_files,
+            }
+        role = "head" if entry["role"] == "pr-head" else "base"
+        return self.role_configs[role]
+
     def analyze_file(self, entry):
         sha = entry["sha"]
         if sha in self.cache:
             return self.cache[sha]
+        config = self.config_for(entry)
         root = self.temporary / sha
         root.mkdir()
         archive = git(self.repo, ["archive", sha], text=False)
@@ -338,10 +356,11 @@ class Analysis:
             bundle.extractall(root, filter="data")
         snapshot = analyze_files.create_file_snapshot(
             root,
-            include_dirs=self.include_dirs,
+            include_dirs=config["include_dirs"],
             include_tests=self.include_tests,
-            scope_dirs=self.scope_dirs,
-            scope_files=self.scope_files,
+            scope_dirs=config["scope_dirs"],
+            scope_files=config["scope_files"],
+            seed_files=config.get("seed_files"),
         )
         record = {
             **entry,
@@ -356,17 +375,18 @@ class Analysis:
     def analyze_call(self, entry, record):
         if not self.calls_enabled or "call_metrics" in record:
             return record
+        config = self.config_for(entry)
         sha = entry["sha"]
         root = record["root"]
         import analyze_calls
         key = call_scope_key(
             self.repo,
             sha,
-            self.include_dirs,
-            self.call_source_dirs,
+            config["include_dirs"],
+            config["call_source_dirs"],
             self.backend,
-            self.scope_dirs,
-            self.scope_files,
+            config["scope_dirs"],
+            config["scope_files"],
             cmake=self.cmake_artifact_dir is not None,
         )
         if key in self.call_cache:
@@ -388,8 +408,8 @@ class Analysis:
                 write_compile_commands(
                     root,
                     compile_commands,
-                    self.include_dirs,
-                    self.call_source_dirs,
+                    config["include_dirs"],
+                    config["call_source_dirs"],
                     self.temporary / "objects" / sha,
                 )
             if self.libclang:
@@ -397,8 +417,8 @@ class Analysis:
                     root,
                     compile_commands,
                     self.libclang,
-                    scope_dirs=self.scope_dirs,
-                    scope_files=self.scope_files,
+                    scope_dirs=config["scope_dirs"],
+                    scope_files=config["scope_files"],
                     jobs=self.call_jobs,
                     cmake_build_root=cmake_build_root,
                     trusted_compiler=self.cmake_artifact_dir is not None,
@@ -408,8 +428,8 @@ class Analysis:
                 call_snapshot = analyze_tree_sitter.create_call_snapshot(
                     root,
                     compile_commands,
-                    scope_dirs=self.scope_dirs,
-                    scope_files=self.scope_files,
+                    scope_dirs=config["scope_dirs"],
+                    scope_files=config["scope_files"],
                     jobs=self.call_jobs,
                     cmake_build_root=cmake_build_root,
                 )
@@ -627,6 +647,22 @@ def load_targets(path):
     return targets
 
 
+def load_cmake_target_configs(artifact_dir, names):
+    names = list(dict.fromkeys(names))
+    base = cmake_targets.load_cmake_targets(
+        artifact_dir / "code-stats-cmake-base.tar.gz", names
+    )
+    head = cmake_targets.load_cmake_targets(
+        artifact_dir / "code-stats-cmake-head.tar.gz", names
+    )
+    configs = []
+    for name in names:
+        config = dict(head[name])
+        config["role_configs"] = {"base": base[name], "head": head[name]}
+        configs.append(config)
+    return configs
+
+
 def compare_records(before, after):
     old = {metric: metric_value(before, metric) for metric in TRACKED_METRICS}
     new = {metric: metric_value(after, metric) for metric in TRACKED_METRICS}
@@ -722,6 +758,7 @@ def analyze_target(repo, temporary, metadata, target, args, index):
     target_root = temporary / f"target-{index}"
     target_root.mkdir()
     include_dirs = target["include_dirs"] if target["include_dirs"] is not None else args.include_dir
+    role_configs = target.get("role_configs")
     analysis = Analysis(
         repo,
         target_root,
@@ -734,8 +771,10 @@ def analyze_target(repo, temporary, metadata, target, args, index):
         call_jobs=args.call_jobs,
         cmake_artifact_dir=args.cmake_artifact_dir,
         calls_enabled=args.calls,
+        role_configs=role_configs,
+        seed_files=target.get("seed_files"),
     )
-    records = analyze_entries(analysis, metadata["entries"], args.jobs)
+    records = analyze_entries(analysis, metadata["entries"], 1 if role_configs is not None else args.jobs)
     return {"name": target["name"], "entries": [public_record(record) for record in records]}
 
 
@@ -757,6 +796,7 @@ def parse_args(argv):
     parser.add_argument("--cmake-artifact-dir", type=Path)
     parser.add_argument("--target-name", default="project")
     parser.add_argument("--targets", type=Path)
+    parser.add_argument("--cmake-target", action="append", default=[])
     parser.add_argument("--artifact-base-url", default="")
     parser.add_argument("--run-url", default="")
     parser.add_argument("--commit-url", default="")
@@ -774,12 +814,19 @@ def main(argv=None):
             raise ValueError("--jobs must be between 1 and 16")
         if not 1 <= args.call_jobs <= 32:
             raise ValueError("--call-jobs must be between 1 and 32")
-        if args.targets and args.target_name != "project":
-            raise ValueError("--target-name cannot be used with --targets")
+        if (args.targets or args.cmake_target) and args.target_name != "project":
+            raise ValueError("--target-name cannot be used with target selection")
+        if args.cmake_target and not args.cmake_artifact_dir:
+            raise ValueError("--cmake-target requires --cmake-artifact-dir")
+        if args.cmake_target and args.targets:
+            raise ValueError("--cmake-target cannot be used with --targets")
         repo = args.repo.resolve()
         metadata = collect_entries(repo, args.base, args.head)
         args.output_dir.mkdir(parents=True, exist_ok=True)
-        if args.targets:
+        multi_target = bool(args.targets or args.cmake_target)
+        if args.cmake_target:
+            target_configs = load_cmake_target_configs(args.cmake_artifact_dir, args.cmake_target)
+        elif args.targets:
             target_configs = load_targets(args.targets)
         else:
             target_configs = [{
@@ -794,7 +841,7 @@ def main(argv=None):
                 analyze_target(repo, Path(temporary), metadata, target, args, index)
                 for index, target in enumerate(target_configs)
             ]
-            if args.targets:
+            if multi_target:
                 write_report(
                     args.output_dir / "report.md",
                     metadata,
@@ -814,7 +861,7 @@ def main(argv=None):
                     args.commit_url,
                     target=args.target_name,
                 )
-        if args.targets:
+        if multi_target:
             output = {
                 "schema_version": TARGET_SCHEMA_VERSION,
                 "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -834,7 +881,7 @@ def main(argv=None):
             }
         args.output_dir.joinpath("metrics.json").write_text(json.dumps(output, indent=2, sort_keys=True) + "\n")
         write_csv(args.output_dir / "metrics.csv", output.get("entries"), output.get("targets"))
-        if args.targets:
+        if multi_target:
             print(
                 f"Analyzed {len(target_outputs)} targets ({len(metadata['entries'])} states each); "
                 f"report: {args.output_dir / 'report.md'}"
