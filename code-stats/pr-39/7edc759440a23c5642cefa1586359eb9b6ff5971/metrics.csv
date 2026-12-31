@@ -1,0 +1,13 @@
+target,role,sha,committed_at,subject,file_nodes,call_nodes,file_cyclomatic_complexity,function_cyclomatic_complexity
+ggml-base,merge-base,16875b00ef8995af0cf040141e77fb9892b072ae,2026-12-31T13:09:23+02:00,code-stats : discover CMake targets automatically,24,1001,41,1189
+ggml-base,pr-head,7edc759440a23c5642cefa1586359eb9b6ff5971,2026-12-31T13:19:53+02:00,ci : retrigger CMake target discovery,24,1001,41,1189
+llama,merge-base,16875b00ef8995af0cf040141e77fb9892b072ae,2026-12-31T13:09:23+02:00,code-stats : discover CMake targets automatically,276,3120,278,8005
+llama,pr-head,7edc759440a23c5642cefa1586359eb9b6ff5971,2026-12-31T13:19:53+02:00,ci : retrigger CMake target discovery,276,3120,278,8005
+llama-common,merge-base,16875b00ef8995af0cf040141e77fb9892b072ae,2026-12-31T13:09:23+02:00,code-stats : discover CMake targets automatically,112,1649,190,3138
+llama-common,pr-head,7edc759440a23c5642cefa1586359eb9b6ff5971,2026-12-31T13:19:53+02:00,ci : retrigger CMake target discovery,112,1649,190,3139
+server-context,merge-base,16875b00ef8995af0cf040141e77fb9892b072ae,2026-12-31T13:09:23+02:00,code-stats : discover CMake targets automatically,66,846,126,1087
+server-context,pr-head,7edc759440a23c5642cefa1586359eb9b6ff5971,2026-12-31T13:19:53+02:00,ci : retrigger CMake target discovery,66,846,126,1087
+llama-server-impl,merge-base,16875b00ef8995af0cf040141e77fb9892b072ae,2026-12-31T13:09:23+02:00,code-stats : discover CMake targets automatically,54,261,86,285
+llama-server-impl,pr-head,7edc759440a23c5642cefa1586359eb9b6ff5971,2026-12-31T13:19:53+02:00,ci : retrigger CMake target discovery,54,261,86,285
+llama-server,merge-base,16875b00ef8995af0cf040141e77fb9892b072ae,2026-12-31T13:09:23+02:00,code-stats : discover CMake targets automatically,1,1,1,1
+llama-server,pr-head,7edc759440a23c5642cefa1586359eb9b6ff5971,2026-12-31T13:19:53+02:00,ci : retrigger CMake target discovery,1,1,1,1

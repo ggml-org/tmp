@@ -1,0 +1,158 @@
+{
+  "base": "16875b00ef8995af0cf040141e77fb9892b072ae",
+  "head": "7edc759440a23c5642cefa1586359eb9b6ff5971",
+  "merge_base": "16875b00ef8995af0cf040141e77fb9892b072ae",
+  "schema_version": 4,
+  "targets": [
+    {
+      "entries": [
+        {
+          "call_nodes": 1001,
+          "committed_at": "2026-12-31T13:09:23+02:00",
+          "file_cyclomatic_complexity": 41,
+          "file_nodes": 24,
+          "function_cyclomatic_complexity": 1189,
+          "role": "merge-base",
+          "sha": "16875b00ef8995af0cf040141e77fb9892b072ae",
+          "subject": "code-stats : discover CMake targets automatically"
+        },
+        {
+          "call_nodes": 1001,
+          "committed_at": "2026-12-31T13:19:53+02:00",
+          "file_cyclomatic_complexity": 41,
+          "file_nodes": 24,
+          "function_cyclomatic_complexity": 1189,
+          "role": "pr-head",
+          "sha": "7edc759440a23c5642cefa1586359eb9b6ff5971",
+          "subject": "ci : retrigger CMake target discovery"
+        }
+      ],
+      "name": "ggml-base"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 3120,
+          "committed_at": "2026-12-31T13:09:23+02:00",
+          "file_cyclomatic_complexity": 278,
+          "file_nodes": 276,
+          "function_cyclomatic_complexity": 8005,
+          "role": "merge-base",
+          "sha": "16875b00ef8995af0cf040141e77fb9892b072ae",
+          "subject": "code-stats : discover CMake targets automatically"
+        },
+        {
+          "call_nodes": 3120,
+          "committed_at": "2026-12-31T13:19:53+02:00",
+          "file_cyclomatic_complexity": 278,
+          "file_nodes": 276,
+          "function_cyclomatic_complexity": 8005,
+          "role": "pr-head",
+          "sha": "7edc759440a23c5642cefa1586359eb9b6ff5971",
+          "subject": "ci : retrigger CMake target discovery"
+        }
+      ],
+      "name": "llama"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 1649,
+          "committed_at": "2026-12-31T13:09:23+02:00",
+          "file_cyclomatic_complexity": 190,
+          "file_nodes": 112,
+          "function_cyclomatic_complexity": 3138,
+          "role": "merge-base",
+          "sha": "16875b00ef8995af0cf040141e77fb9892b072ae",
+          "subject": "code-stats : discover CMake targets automatically"
+        },
+        {
+          "call_nodes": 1649,
+          "committed_at": "2026-12-31T13:19:53+02:00",
+          "file_cyclomatic_complexity": 190,
+          "file_nodes": 112,
+          "function_cyclomatic_complexity": 3139,
+          "role": "pr-head",
+          "sha": "7edc759440a23c5642cefa1586359eb9b6ff5971",
+          "subject": "ci : retrigger CMake target discovery"
+        }
+      ],
+      "name": "llama-common"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 846,
+          "committed_at": "2026-12-31T13:09:23+02:00",
+          "file_cyclomatic_complexity": 126,
+          "file_nodes": 66,
+          "function_cyclomatic_complexity": 1087,
+          "role": "merge-base",
+          "sha": "16875b00ef8995af0cf040141e77fb9892b072ae",
+          "subject": "code-stats : discover CMake targets automatically"
+        },
+        {
+          "call_nodes": 846,
+          "committed_at": "2026-12-31T13:19:53+02:00",
+          "file_cyclomatic_complexity": 126,
+          "file_nodes": 66,
+          "function_cyclomatic_complexity": 1087,
+          "role": "pr-head",
+          "sha": "7edc759440a23c5642cefa1586359eb9b6ff5971",
+          "subject": "ci : retrigger CMake target discovery"
+        }
+      ],
+      "name": "server-context"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 261,
+          "committed_at": "2026-12-31T13:09:23+02:00",
+          "file_cyclomatic_complexity": 86,
+          "file_nodes": 54,
+          "function_cyclomatic_complexity": 285,
+          "role": "merge-base",
+          "sha": "16875b00ef8995af0cf040141e77fb9892b072ae",
+          "subject": "code-stats : discover CMake targets automatically"
+        },
+        {
+          "call_nodes": 261,
+          "committed_at": "2026-12-31T13:19:53+02:00",
+          "file_cyclomatic_complexity": 86,
+          "file_nodes": 54,
+          "function_cyclomatic_complexity": 285,
+          "role": "pr-head",
+          "sha": "7edc759440a23c5642cefa1586359eb9b6ff5971",
+          "subject": "ci : retrigger CMake target discovery"
+        }
+      ],
+      "name": "llama-server-impl"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 1,
+          "committed_at": "2026-12-31T13:09:23+02:00",
+          "file_cyclomatic_complexity": 1,
+          "file_nodes": 1,
+          "function_cyclomatic_complexity": 1,
+          "role": "merge-base",
+          "sha": "16875b00ef8995af0cf040141e77fb9892b072ae",
+          "subject": "code-stats : discover CMake targets automatically"
+        },
+        {
+          "call_nodes": 1,
+          "committed_at": "2026-12-31T13:19:53+02:00",
+          "file_cyclomatic_complexity": 1,
+          "file_nodes": 1,
+          "function_cyclomatic_complexity": 1,
+          "role": "pr-head",
+          "sha": "7edc759440a23c5642cefa1586359eb9b6ff5971",
+          "subject": "ci : retrigger CMake target discovery"
+        }
+      ],
+      "name": "llama-server"
+    }
+  ]
+}
