@@ -24,6 +24,7 @@ import cmake_targets
 
 BEGIN = "<!-- CODE_STATS_BEGIN -->"
 END = "<!-- CODE_STATS_END -->"
+HISTORY_URL = "https://github.com/ggml-org/llama.cpp-dev/blob/master/README-complexity.md"
 SCHEMA_VERSION = 3
 TARGET_SCHEMA_VERSION = 4
 TRACKED_METRICS = ("file_cyclomatic_complexity", "function_cyclomatic_complexity")
@@ -685,7 +686,8 @@ def write_report(
         f"{commit_link(metadata['merge_base'], commit_url)} → {commit_link(metadata['head'], commit_url)} · "
         f"[CSV]({artifact_url(artifact_base, 'metrics.csv')}) · "
         f"[JSON]({artifact_url(artifact_base, 'metrics.json')})"
-        + (f" · [Workflow run]({run_url})" if run_url else ""),
+        + (f" · [Workflow run]({run_url})" if run_url else "")
+        + f" · [History]({HISTORY_URL})",
         "",
         END,
     ])

@@ -96,6 +96,8 @@ class CompactReportTest(unittest.TestCase):
             self.assertNotIn("Function cyclomatic[^function-cyclomatic]", report_text)
             self.assertIn("https://example.invalid/artifacts/metrics.csv", report_text)
             self.assertIn("https://example.invalid/artifacts/metrics.json", report_text)
+            self.assertIn(f" · [History]({report.HISTORY_URL})", report_text)
+            self.assertGreater(report_text.index("[History]"), report_text.index("[Workflow run]"))
             self.assertNotIn("Latest master", report_text)
             self.assertNotIn("| State | Commit |", report_text)
             self.assertNotIn("<details>", report_text)
