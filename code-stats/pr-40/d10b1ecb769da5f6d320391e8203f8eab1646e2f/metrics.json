@@ -1,0 +1,108 @@
+{
+  "base": "47290ad7ca1d8d235e67475e8ab47242eb39ca63",
+  "head": "d10b1ecb769da5f6d320391e8203f8eab1646e2f",
+  "merge_base": "47290ad7ca1d8d235e67475e8ab47242eb39ca63",
+  "schema_version": 4,
+  "targets": [
+    {
+      "entries": [
+        {
+          "call_nodes": 1001,
+          "committed_at": "2026-12-31T13:48:27+02:00",
+          "file_cyclomatic_complexity": 41,
+          "file_nodes": 24,
+          "function_cyclomatic_complexity": 1189,
+          "role": "merge-base",
+          "sha": "47290ad7ca1d8d235e67475e8ab47242eb39ca63",
+          "subject": "code-stats : compact zero delta cells"
+        },
+        {
+          "call_nodes": 1001,
+          "committed_at": "2026-12-31T13:51:36+02:00",
+          "file_cyclomatic_complexity": 41,
+          "file_nodes": 24,
+          "function_cyclomatic_complexity": 1189,
+          "role": "pr-head",
+          "sha": "d10b1ecb769da5f6d320391e8203f8eab1646e2f",
+          "subject": "ci : retrigger compact code stats"
+        }
+      ],
+      "name": "ggml-base"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 3120,
+          "committed_at": "2026-12-31T13:48:27+02:00",
+          "file_cyclomatic_complexity": 278,
+          "file_nodes": 276,
+          "function_cyclomatic_complexity": 8005,
+          "role": "merge-base",
+          "sha": "47290ad7ca1d8d235e67475e8ab47242eb39ca63",
+          "subject": "code-stats : compact zero delta cells"
+        },
+        {
+          "call_nodes": 3120,
+          "committed_at": "2026-12-31T13:51:36+02:00",
+          "file_cyclomatic_complexity": 278,
+          "file_nodes": 276,
+          "function_cyclomatic_complexity": 8012,
+          "role": "pr-head",
+          "sha": "d10b1ecb769da5f6d320391e8203f8eab1646e2f",
+          "subject": "ci : retrigger compact code stats"
+        }
+      ],
+      "name": "llama"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 1649,
+          "committed_at": "2026-12-31T13:48:27+02:00",
+          "file_cyclomatic_complexity": 190,
+          "file_nodes": 112,
+          "function_cyclomatic_complexity": 3138,
+          "role": "merge-base",
+          "sha": "47290ad7ca1d8d235e67475e8ab47242eb39ca63",
+          "subject": "code-stats : compact zero delta cells"
+        },
+        {
+          "call_nodes": 1649,
+          "committed_at": "2026-12-31T13:51:36+02:00",
+          "file_cyclomatic_complexity": 190,
+          "file_nodes": 112,
+          "function_cyclomatic_complexity": 3138,
+          "role": "pr-head",
+          "sha": "d10b1ecb769da5f6d320391e8203f8eab1646e2f",
+          "subject": "ci : retrigger compact code stats"
+        }
+      ],
+      "name": "llama-common"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 846,
+          "committed_at": "2026-12-31T13:48:27+02:00",
+          "file_cyclomatic_complexity": 126,
+          "file_nodes": 66,
+          "function_cyclomatic_complexity": 1087,
+          "role": "merge-base",
+          "sha": "47290ad7ca1d8d235e67475e8ab47242eb39ca63",
+          "subject": "code-stats : compact zero delta cells"
+        },
+        {
+          "call_nodes": 846,
+          "committed_at": "2026-12-31T13:51:36+02:00",
+          "file_cyclomatic_complexity": 126,
+          "file_nodes": 66,
+          "function_cyclomatic_complexity": 1087,
+          "role": "pr-head",
+          "sha": "d10b1ecb769da5f6d320391e8203f8eab1646e2f",
+          "subject": "ci : retrigger compact code stats"
+        }
+      ],
+      "name": "server-context"
+    }
+  ]
+}
