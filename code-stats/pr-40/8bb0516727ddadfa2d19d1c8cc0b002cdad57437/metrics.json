@@ -1,0 +1,108 @@
+{
+  "base": "7b12dd54d07e632a84d7decf7eed463aea0507a9",
+  "head": "8bb0516727ddadfa2d19d1c8cc0b002cdad57437",
+  "merge_base": "7b12dd54d07e632a84d7decf7eed463aea0507a9",
+  "schema_version": 4,
+  "targets": [
+    {
+      "entries": [
+        {
+          "call_nodes": 1001,
+          "committed_at": "2026-12-31T14:04:18+02:00",
+          "file_cyclomatic_complexity": 41,
+          "file_nodes": 24,
+          "function_cyclomatic_complexity": 1189,
+          "role": "merge-base",
+          "sha": "7b12dd54d07e632a84d7decf7eed463aea0507a9",
+          "subject": "code-stats : add history report link"
+        },
+        {
+          "call_nodes": 1001,
+          "committed_at": "2026-12-31T14:06:09+02:00",
+          "file_cyclomatic_complexity": 41,
+          "file_nodes": 24,
+          "function_cyclomatic_complexity": 1189,
+          "role": "pr-head",
+          "sha": "8bb0516727ddadfa2d19d1c8cc0b002cdad57437",
+          "subject": "ci : retrigger history report link"
+        }
+      ],
+      "name": "ggml-base"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 3120,
+          "committed_at": "2026-12-31T14:04:18+02:00",
+          "file_cyclomatic_complexity": 278,
+          "file_nodes": 276,
+          "function_cyclomatic_complexity": 8005,
+          "role": "merge-base",
+          "sha": "7b12dd54d07e632a84d7decf7eed463aea0507a9",
+          "subject": "code-stats : add history report link"
+        },
+        {
+          "call_nodes": 3120,
+          "committed_at": "2026-12-31T14:06:09+02:00",
+          "file_cyclomatic_complexity": 278,
+          "file_nodes": 276,
+          "function_cyclomatic_complexity": 8012,
+          "role": "pr-head",
+          "sha": "8bb0516727ddadfa2d19d1c8cc0b002cdad57437",
+          "subject": "ci : retrigger history report link"
+        }
+      ],
+      "name": "llama"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 1649,
+          "committed_at": "2026-12-31T14:04:18+02:00",
+          "file_cyclomatic_complexity": 190,
+          "file_nodes": 112,
+          "function_cyclomatic_complexity": 3138,
+          "role": "merge-base",
+          "sha": "7b12dd54d07e632a84d7decf7eed463aea0507a9",
+          "subject": "code-stats : add history report link"
+        },
+        {
+          "call_nodes": 1649,
+          "committed_at": "2026-12-31T14:06:09+02:00",
+          "file_cyclomatic_complexity": 190,
+          "file_nodes": 112,
+          "function_cyclomatic_complexity": 3138,
+          "role": "pr-head",
+          "sha": "8bb0516727ddadfa2d19d1c8cc0b002cdad57437",
+          "subject": "ci : retrigger history report link"
+        }
+      ],
+      "name": "llama-common"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 846,
+          "committed_at": "2026-12-31T14:04:18+02:00",
+          "file_cyclomatic_complexity": 126,
+          "file_nodes": 66,
+          "function_cyclomatic_complexity": 1087,
+          "role": "merge-base",
+          "sha": "7b12dd54d07e632a84d7decf7eed463aea0507a9",
+          "subject": "code-stats : add history report link"
+        },
+        {
+          "call_nodes": 846,
+          "committed_at": "2026-12-31T14:06:09+02:00",
+          "file_cyclomatic_complexity": 126,
+          "file_nodes": 66,
+          "function_cyclomatic_complexity": 1087,
+          "role": "pr-head",
+          "sha": "8bb0516727ddadfa2d19d1c8cc0b002cdad57437",
+          "subject": "ci : retrigger history report link"
+        }
+      ],
+      "name": "server-context"
+    }
+  ]
+}
