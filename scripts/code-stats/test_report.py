@@ -87,7 +87,7 @@ class CompactReportTest(unittest.TestCase):
                 self.assertEqual(len(list(reader)), 2)
             report_text = (output / "report.md").read_text()
             self.assertIn("## Code stats", report_text)
-            self.assertIn("| Target | C(files) | C(files)/N | C(calls) | C(calls)/N |", report_text)
+            self.assertIn("| Target | C(files) | C(calls) |", report_text)
             self.assertIn("| `llama` |", report_text)
             self.assertIn(report.BEGIN, report_text)
             self.assertIn(report.END, report_text)
@@ -106,7 +106,7 @@ class CompactReportTest(unittest.TestCase):
             self.assertNotIn("| LOC |", report_text)
             self.assertFalse((output / "plot.png").exists())
 
-    def test_normalized_columns(self):
+    def test_delta_columns(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = "1" * 40
             head = "2" * 40
@@ -143,8 +143,8 @@ class CompactReportTest(unittest.TestCase):
                 target="demo",
             )
             text = output.read_text()
-            self.assertIn("| Target | C(files) | C(files)/N | C(calls) | C(calls)/N |", text)
-            self.assertIn("| `demo` | 1 → 3 (+2) | 0.500 → 0.750 (+0.250) | 2 → 8 (+6) | 1.000 → 2.000 (+1.000) |", text)
+            self.assertIn("| Target | C(files) | C(calls) |", text)
+            self.assertIn("| `demo` | 1 → 3 (+2) | 2 → 8 (+6) |", text)
 
     def test_zero_delta_cells_are_compact(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -172,7 +172,7 @@ class CompactReportTest(unittest.TestCase):
                 "",
                 "",
             )
-            self.assertIn("| `project` | 8 | 2.000 | 8 | 2.000 |", output.read_text())
+            self.assertIn("| `project` | 8 | 8 |", output.read_text())
 
     @unittest.skipUnless(os.environ.get("ANALYZE_LIBCLANG"), "set ANALYZE_LIBCLANG to run call graph tests")
     def test_function_cyclomatic_report(self):
@@ -213,7 +213,7 @@ class CompactReportTest(unittest.TestCase):
             self.assertEqual(head_metrics["file_cyclomatic_complexity"], 2)
             self.assertEqual(head_metrics["function_cyclomatic_complexity"], 2)
             report_text = (output / "report.md").read_text()
-            self.assertIn("| Target | C(files) | C(files)/N | C(calls) | C(calls)/N |", report_text)
+            self.assertIn("| Target | C(files) | C(calls) |", report_text)
             self.assertNotIn("Function cyclomatic[^function-cyclomatic]", report_text)
             self.assertIn("1 → 2 (+1)", report_text)
             self.assertNotIn("plot.png", report_text)
@@ -393,7 +393,7 @@ class CompactReportTest(unittest.TestCase):
             self.assert_compact_schema(data)
             self.assertEqual(len(data["entries"]), 1)
             report_text = (output / "report.md").read_text()
-            self.assertIn("| `project` | 1 | 1.000 | n/a | n/a |", report_text)
+            self.assertIn("| `project` | 1 | n/a |", report_text)
             self.write(repo, "src/b.cpp", "int b() { return 2; }\n")
             descendant = self.commit(repo, "descendant of head")
             ancestor = report.collect_entries(repo, descendant, head)

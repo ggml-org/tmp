@@ -568,23 +568,6 @@ def call_node_count(record):
     return metrics.get("nodes") if isinstance(metrics, dict) else None
 
 
-def normalized_value(record, metric, nodes):
-    value = metric_value(record, metric)
-    if nodes is None or not nodes or value is None:
-        return None
-    return value / nodes
-
-
-def normalized_cell(before, after, metric, node_count):
-    old = normalized_value(before, metric, node_count(before))
-    new = normalized_value(after, metric, node_count(after))
-    if old is None or new is None:
-        return "n/a"
-    if old == new:
-        return f"{new:.3f}"
-    return f"{old:.3f} → {new:.3f} ({new - old:+.3f})"
-
-
 def artifact_url(base, path):
     return f"{base.rstrip('/')}/{path}" if base else path
 
@@ -667,8 +650,8 @@ def write_report(
         "",
         "Cyclomatic complexity on file and function call graphs:",
         "",
-        "| Target | C(files) | C(files)/N | C(calls) | C(calls)/N |",
-        "| --- | ---: | ---: | ---: | ---: |",
+        "| Target | C(files) | C(calls) |",
+        "| --- | ---: | ---: |",
     ]
     for item in targets:
         name = validate_target_name(item["name"])
@@ -677,9 +660,7 @@ def write_report(
         lines.append(
             f"| `{name}` | "
             f"{delta_cell(comparison, 'file_cyclomatic_complexity')} | "
-            f"{normalized_cell(before, head, 'file_cyclomatic_complexity', file_node_count)} | "
-            f"{delta_cell(comparison, 'function_cyclomatic_complexity')} | "
-            f"{normalized_cell(before, head, 'function_cyclomatic_complexity', call_node_count)} |"
+            f"{delta_cell(comparison, 'function_cyclomatic_complexity')} |"
         )
     lines.extend([
         "",
