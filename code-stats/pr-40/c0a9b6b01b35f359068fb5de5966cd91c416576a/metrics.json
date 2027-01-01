@@ -1,0 +1,108 @@
+{
+  "base": "3429193b759487a4b7efea61c481cf38be3dd1f7",
+  "head": "c0a9b6b01b35f359068fb5de5966cd91c416576a",
+  "merge_base": "3429193b759487a4b7efea61c481cf38be3dd1f7",
+  "schema_version": 4,
+  "targets": [
+    {
+      "entries": [
+        {
+          "call_nodes": 1001,
+          "committed_at": "2027-01-01T15:34:45+02:00",
+          "file_cyclomatic_complexity": 41,
+          "file_nodes": 24,
+          "function_cyclomatic_complexity": 1189,
+          "role": "merge-base",
+          "sha": "3429193b759487a4b7efea61c481cf38be3dd1f7",
+          "subject": "code-stats : remove normalized report columns"
+        },
+        {
+          "call_nodes": 1001,
+          "committed_at": "2027-01-01T15:37:21+02:00",
+          "file_cyclomatic_complexity": 41,
+          "file_nodes": 24,
+          "function_cyclomatic_complexity": 1189,
+          "role": "pr-head",
+          "sha": "c0a9b6b01b35f359068fb5de5966cd91c416576a",
+          "subject": "ci : retrigger two-column code stats"
+        }
+      ],
+      "name": "ggml-base"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 3120,
+          "committed_at": "2027-01-01T15:34:45+02:00",
+          "file_cyclomatic_complexity": 278,
+          "file_nodes": 276,
+          "function_cyclomatic_complexity": 8005,
+          "role": "merge-base",
+          "sha": "3429193b759487a4b7efea61c481cf38be3dd1f7",
+          "subject": "code-stats : remove normalized report columns"
+        },
+        {
+          "call_nodes": 3120,
+          "committed_at": "2027-01-01T15:37:21+02:00",
+          "file_cyclomatic_complexity": 278,
+          "file_nodes": 276,
+          "function_cyclomatic_complexity": 8012,
+          "role": "pr-head",
+          "sha": "c0a9b6b01b35f359068fb5de5966cd91c416576a",
+          "subject": "ci : retrigger two-column code stats"
+        }
+      ],
+      "name": "llama"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 1649,
+          "committed_at": "2027-01-01T15:34:45+02:00",
+          "file_cyclomatic_complexity": 190,
+          "file_nodes": 112,
+          "function_cyclomatic_complexity": 3138,
+          "role": "merge-base",
+          "sha": "3429193b759487a4b7efea61c481cf38be3dd1f7",
+          "subject": "code-stats : remove normalized report columns"
+        },
+        {
+          "call_nodes": 1649,
+          "committed_at": "2027-01-01T15:37:21+02:00",
+          "file_cyclomatic_complexity": 190,
+          "file_nodes": 112,
+          "function_cyclomatic_complexity": 3138,
+          "role": "pr-head",
+          "sha": "c0a9b6b01b35f359068fb5de5966cd91c416576a",
+          "subject": "ci : retrigger two-column code stats"
+        }
+      ],
+      "name": "llama-common"
+    },
+    {
+      "entries": [
+        {
+          "call_nodes": 846,
+          "committed_at": "2027-01-01T15:34:45+02:00",
+          "file_cyclomatic_complexity": 126,
+          "file_nodes": 66,
+          "function_cyclomatic_complexity": 1087,
+          "role": "merge-base",
+          "sha": "3429193b759487a4b7efea61c481cf38be3dd1f7",
+          "subject": "code-stats : remove normalized report columns"
+        },
+        {
+          "call_nodes": 846,
+          "committed_at": "2027-01-01T15:37:21+02:00",
+          "file_cyclomatic_complexity": 126,
+          "file_nodes": 66,
+          "function_cyclomatic_complexity": 1087,
+          "role": "pr-head",
+          "sha": "c0a9b6b01b35f359068fb5de5966cd91c416576a",
+          "subject": "ci : retrigger two-column code stats"
+        }
+      ],
+      "name": "server-context"
+    }
+  ]
+}
